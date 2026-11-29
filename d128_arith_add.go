@@ -528,20 +528,6 @@ func preferMinimumQExp_exact(x d128, otherExp int) d128 {
 	return d128Pack(xSign, zQ, zCoeff.dw0, zCoeff.dw1)
 }
 
-// digitLen_u128 is the number of decimal digits of (hi:lo) (0 for 0): the
-// estimate from the bit length is the count or one short, and it is short exactly
-// when the value less 10^t does not borrow. No data-dependent branch.
-func digitLen_u128(lo, hi uint64) int {
-	n := bits.Len64(lo)
-	if hi != 0 {
-		n = 64 + bits.Len64(hi)
-	}
-	t := (n * 1233) >> 12
-	_, b := bits.Sub64(lo, uint64(pow10_128_dw0(t)), 0)
-	_, b = bits.Sub64(hi, uint64(pow10_128_dw1(t)), b)
-	return t + 1 - int(b)
-}
-
 // d128_add05Up_ctxnull is the round-05up route for add (round05_up.go): toward
 // zero, then fix the last digit.
 //
