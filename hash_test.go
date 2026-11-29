@@ -21,7 +21,7 @@ func hashOf(seed maphash.Seed, d Decimal128) uint64 {
 	return h.Sum64()
 }
 
-func TestHashEqualValuesHashEqual(t *testing.T) {
+func TestHashHashEqualValuesHashEqual(t *testing.T) {
 	groups := [][]string{
 		{"1", "1.0", "1.00", "100E-2", "0.1E1", "1000000000000000000000000000000000E-33"},
 		{"-1", "-1.000", "-10E-1"},
@@ -65,7 +65,7 @@ func TestHashEqualValuesHashEqual(t *testing.T) {
 	}
 }
 
-func TestHashKeyMatchesBigIntReference(t *testing.T) {
+func TestHashHashKeyMatchesReference(t *testing.T) {
 	r := rand.New(rand.NewSource(20261128))
 	for i := 0; i < 200000; i++ {
 		n := 1 + r.Intn(34)
@@ -112,7 +112,7 @@ func TestHashKeyMatchesBigIntReference(t *testing.T) {
 	}
 }
 
-func TestHashDistinguishesSignAndExponent(t *testing.T) {
+func TestHashHashDistinguishesSignAndExponent(t *testing.T) {
 	seed := maphash.MakeSeed()
 	pairs := [][2]string{{"1", "-1"}, {"1", "10"}, {"Inf", "-Inf"}, {"Inf", "NaN"}, {"0", "NaN"}, {"1E-6176", "0"}}
 	for _, p := range pairs {

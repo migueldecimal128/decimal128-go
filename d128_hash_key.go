@@ -1,7 +1,7 @@
 // hashKey, a non-computational operation: the canonical hash key of a value
 // (WrapperLayer.md Section 4.2). Two values have equal keys exactly when they
-// compare equal under IEEE ==, or are both NaN. The wrapper hashes the key,
-// never the stored words.
+// compare equal under IEEE ==, or are both NaN. A hash is built over the key,
+// never over the stored words.
 
 package decimal128
 
@@ -72,7 +72,8 @@ func d128_hashKey(x d128) hashKey {
 	exp := d128_qExp(x)
 	if cDw1 == 0 {
 		c := uint64(cDw0)
-		if bits.RotateLeft64(c*const_INV5_64, -1) > const_MAX_QUOT10_64 {
+		q := c * const_INV5_64
+		if ((q >> 1) | (q << 63)) > const_MAX_QUOT10_64 {
 			return hashKey{coeffDw0: cDw0, exp: exp, tag: tag}
 		}
 		stripped, count := u64StripAllTrailingZeroDigits(c)
@@ -92,14 +93,14 @@ func d128_hashKey(x d128) hashKey {
 	return hashKey{coeffDw0: ss.strippedDw0, coeffDw1: ss.strippedDw1, exp: exp + int(ss.stripCount), tag: tag}
 }
 
-// u64StripAllTrailingZeroDigits removes every trailing zero digit of `c`, a
+// u64StripAllTrailingZeroDigits removes every trailing zero digit of `c0`, a
 // non-zero multiple of 10, and returns the stripped value and the count removed.
 // After the first division by 10 at most 18 zeros remain, and exact tests at
 // 10^16, 10^8, 10^4, 10^2 and 10, each taken when it divides, remove any such
 // count. Every divisor is a constant, so each test is a multiplication.
-func u64StripAllTrailingZeroDigits(c uint64) (uint64, int) {
-	verify("", func() bool { return (c != 0) && ((c % 10) == 0) })
-	c, count := c/10, 1
+func u64StripAllTrailingZeroDigits(c0 uint64) (uint64, int) {
+	verify("", func() bool { return (c0 != 0) && ((c0 % 10) == 0) })
+	c, count := c0/10, 1
 	if (c % 10000000000000000) == 0 {
 		c, count = c/10000000000000000, count+16
 	}
