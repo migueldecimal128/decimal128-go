@@ -8,7 +8,11 @@
 
 package decimal128
 
-import "unsafe"
+import (
+	"encoding/binary"
+	"math/bits"
+	"unsafe"
+)
 
 // Format-style selector codes for d128_format.
 const (
@@ -28,7 +32,145 @@ func withStringBuffer(length int, f func(p unsafe.Pointer)) string {
 
 // d128_format renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
 func d128_format(x d128, formatStyle int) string {
+	if (formatStyle == const_FORMAT_AUTO || formatStyle == const_FORMAT_ENGINEERING) && d128_isFIN(x) {
+		c := d128_u128(x)
+		if c.dw1 == 0 {
+			qExp := d128_qExp(x)
+			if qExp == 0 {
+				return toIntegerString64(d128_signFlag(x), uint64(c.dw0))
+			}
+			n := digitLen_int_128(c.dw0, 0)
+			eExp := qExp
+			if n != 0 {
+				eExp = qExp + n - 1
+			}
+			if qExp < 0 && eExp >= const_MIN_PLAIN_EXPONENT {
+				return toDecimalPointString64(d128_signFlag(x), uint64(c.dw0), n, -qExp)
+			}
+		}
+	}
 	return d128ToString(x, formatStyle)
+}
+
+// ---- 64-bit coefficient fast path ----
+//
+// Plain output (an integer, or digits with a decimal point and no exponent) of a finite
+// value whose coefficient fits in 64 bits (at most 20 digits). The coefficient becomes
+// up to three 8-digit lanes held in registers: l0 (top, at most 4 digits), l1, l2 (low
+// 8 digits), read as a 24-character, zero-padded digit string. A lane is one uint64
+// whose bytes are ASCII digits, first digit in the low byte. Any 8-character window of
+// the digit string is a funnel shift across two lanes, so nothing is read back from
+// memory. Each window is written with one 8-byte little-endian store, which may write
+// up to 7 bytes past the characters it owns; a later store covers them. The buffer is
+// allocated 7 bytes longer than the string, so the last store stays inside it.
+
+const (
+	const_LANE_DIGIT_ZEROS      uint64 = 0x3030303030303030
+	const_LANE_ZERO_POINT_ZEROS uint64 = 0x3030303030302E30 // "0.000000"
+	const_LANE_SPILL                   = 7
+)
+
+// v < 1e8 -> its 8 decimal digits as one lane. Splits by 1e4 (multiply-high), then
+// divides every packed group by 100 and by 10 at once (multiply-shift-mask).
+func render8Lane(v uint64) uint64 {
+	hi, _ := bits.Mul64(v, uint64(const_M_U64_DIV_1E4))
+	hi >>= const_S_U64_DIV_1E4_HI
+	x := hi | ((v - hi*10000) << 32)
+	y := ((x * 10486) >> 20) & 0x0000007F0000007F
+	x = y | ((x - y*100) << 16)
+	z := ((x * 103) >> 10) & 0x000F000F000F000F
+	return (z | ((x - z*10) << 8)) | const_LANE_DIGIT_ZEROS
+}
+
+// Builds only the lanes `u` needs: one below 1e8, two below 1e16, else three.
+func u64ToLanes(u uint64) (uint64, uint64, uint64) {
+	if u < uint64(const_DIVISOR_1E8) {
+		return 0, 0, render8Lane(u)
+	}
+	q1 := uint64(umulHi_64_64x64(int64(u), const_M_U64_DIV_1E8)) >> const_S_U64_DIV_1E8_HI
+	l2 := render8Lane(u - q1*uint64(const_DIVISOR_1E8))
+	if q1 < uint64(const_DIVISOR_1E8) {
+		return 0, render8Lane(q1), l2
+	}
+	q2 := uint64(umulHi_64_64x64(int64(q1), const_M_U64_DIV_1E8)) >> const_S_U64_DIV_1E8_HI
+	return render8Lane(q2), render8Lane(q1 - q2*uint64(const_DIVISOR_1E8)), l2
+}
+
+// The 8 characters starting at position p (0..23) of the 24-character digit string.
+func laneWindow(l0, l1, l2 uint64, p int) uint64 {
+	k := p >> 3
+	r := uint(p&7) << 3
+	a := l2
+	b := uint64(0)
+	if k == 0 {
+		a = l0
+		b = l1
+	} else if k == 1 {
+		a = l1
+		b = l2
+	}
+	return (a >> r) | ((b << ((56 - r) & 63)) << 8)
+}
+
+// Writes the 8 bytes of `lane` to p[off..off+7], low byte first, on any host byte order.
+func storeLane(p unsafe.Pointer, off int, lane uint64) {
+	binary.LittleEndian.PutUint64((*[8]byte)(unsafe.Pointer(uintptr(p) + uintptr(off)))[:], lane)
+}
+
+// Integer output of coefficient u.
+func toIntegerString64(sign bool, u uint64) string {
+	signBit := boolToInt64(sign)
+	if u < uint64(const_SMALL_INTEGER_MAXX) {
+		raw := (signBit << const_SMALL_INTEGER_MAXX_POW2) + int64(u)
+		return const_SMALL_INTEGER_STRINGS[int(raw&int64(const_SMALL_INTEGER_BCE))]
+	}
+	s := int(signBit)
+	n := digitLen_int_128(int64(u), 0)
+	l0, l1, l2 := u64ToLanes(u)
+	totalLen := s + n
+	buf := make([]byte, totalLen+const_LANE_SPILL)
+	ascii := unsafe.Pointer(unsafe.SliceData(buf))
+	writeByte(ascii, 0, ascii_minus)
+	p := 24 - n
+	for j := 0; j < n; j += 8 {
+		storeLane(ascii, s+j, laneWindow(l0, l1, l2, p+j))
+	}
+	return unsafe.String((*byte)(ascii), totalLen)
+}
+
+// Decimal-point output of an n-digit coefficient u with f digits after the point
+// (f - n <= 5; f <= 6 when n is 0).
+func toDecimalPointString64(sign bool, u uint64, n int, f int) string {
+	s := int(boolToInt64(sign))
+	l0, l1, l2 := u64ToLanes(u)
+	p := 24 - n
+	if n > f {
+		ip := n - f
+		totalLen := s + n + 1
+		buf := make([]byte, totalLen+const_LANE_SPILL)
+		ascii := unsafe.Pointer(unsafe.SliceData(buf))
+		writeByte(ascii, 0, ascii_minus)
+		for j := 0; j < ip; j += 8 {
+			storeLane(ascii, s+j, laneWindow(l0, l1, l2, p+j))
+		}
+		writeByte(ascii, s+ip, ascii_dot)
+		at := s + ip + 1
+		for j := 0; j < f; j += 8 {
+			storeLane(ascii, at+j, laneWindow(l0, l1, l2, p+ip+j))
+		}
+		return unsafe.String((*byte)(ascii), totalLen)
+	}
+	// "0." then f - n zeros, then the n digits: one prefix word, digits stored over its tail.
+	totalLen := s + 2 + f
+	buf := make([]byte, totalLen+const_LANE_SPILL)
+	ascii := unsafe.Pointer(unsafe.SliceData(buf))
+	writeByte(ascii, 0, ascii_minus)
+	storeLane(ascii, s, const_LANE_ZERO_POINT_ZEROS)
+	at := s + 2 + (f - n)
+	for j := 0; j < n; j += 8 {
+		storeLane(ascii, at+j, laneWindow(l0, l1, l2, p+j))
+	}
+	return unsafe.String((*byte)(ascii), totalLen)
 }
 
 func d128ToString(x d128, formatStyle int) string {
