@@ -513,7 +513,7 @@ func checkDectestFormat(c *rosettaCase, style int) (outcome, string) {
 	if !ok {
 		x = const_D128_QNAN0
 	}
-	got := d128_format(x, style)
+	got := formatCheckedInto(x, style)
 	if got == c.result && ctx.exceptionLetters() == c.expectedFlags {
 		return outPass, ""
 	}
@@ -1003,11 +1003,29 @@ func checkFormat(c *rosettaCase, style int) (outcome, string) {
 	if len(c.operands) != 1 {
 		return outUnsupported, "bad operand count"
 	}
-	got := d128_format(decodeOperand(c.operands[0]), style)
+	got := formatCheckedInto(decodeOperand(c.operands[0]), style)
 	if got == c.result && c.expectedFlags == "" {
 		return outPass, ""
 	}
 	return outFail, "got " + got + " want " + c.result
+}
+
+// formatCheckedInto renders x with d128_format and also with d128_formatInto, at the
+// start of a 64-byte buffer and at a non-zero offset of a larger one
+// (FormatIntoWorkOrder.md Section 2.3). A byte mismatch returns the text prefixed with
+// "INTO-MISMATCH:", which fails the case.
+func formatCheckedInto(x d128, style int) string {
+	got := d128_format(x, style)
+	var buf [const_FORMAT_INTO_ROOM + 3]byte
+	n := d128_formatInto(x, style, buf[:const_FORMAT_INTO_ROOM])
+	if string(buf[:n]) != got {
+		return "INTO-MISMATCH:" + got
+	}
+	n = d128_formatInto(x, style, buf[3:])
+	if string(buf[3:3+n]) != got {
+		return "INTO-MISMATCH:" + got
+	}
+	return got
 }
 
 func checkPredicate(c *rosettaCase, pred func(d128) bool) (outcome, string) {

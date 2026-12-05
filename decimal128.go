@@ -132,6 +132,12 @@ func (d Decimal128) String() string {
 	return d128_format(d.core, const_FORMAT_AUTO)
 }
 
+// AppendText appends the `String` rendering of this value to b and returns the
+// extended slice; the error is always nil. Implements encoding.TextAppender.
+func (d Decimal128) AppendText(b []byte) ([]byte, error) {
+	return d.Append(b, StyleAutomatic), nil
+}
+
 // --- arithmetic (ties-to-even, no flags) ---
 
 // Add returns the sum of the operands, rounded ties-to-even, with no flag

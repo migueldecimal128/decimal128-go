@@ -4,7 +4,8 @@
 // and the adjusted exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL;
 // FORMAT_ENGINEERING; and FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp.
 //
-// In Go: renders directly into a heap-allocated string.
+// In Go: renders directly into a heap-allocated string. `d128_formatInto` writes the
+// same bytes into a caller-supplied buffer of at least 64 bytes.
 
 package decimal128
 
@@ -478,4 +479,89 @@ func toCoefficientQExpString(sign bool, qExp int, coeff u128, digitLen int) stri
 		writeByte(ascii, i+1, expSignByte)
 		u64ToASCII(expDigitLen, int64(qExpAbs), ascii, i+2)
 	})
+}
+
+// ---- caller-buffer entry ----
+
+// d128_formatInto writes the text of `x` in `formatStyle` (one of the `FORMAT_*` styles)
+// into `out` as ASCII bytes and returns how many it wrote; the bytes are those of
+// `d128_format`. `out` needs 64 bytes of room (`len(out) >= 64`); bytes past the returned
+// length, inside those 64, may be overwritten with scratch. No terminator is written.
+//
+// The routing is `d128_format`'s: plain output of a 64-bit coefficient is written straight
+// into `out` by the lane writers below, small integers included; everything else copies
+// the bytes of `d128_format`'s string. The routing and the writers are deliberate twins of
+// `d128_format`'s rather than shared with it: sharing them measurably slowed the string
+// entry. A change to the text layout must be made in both.
+func d128_formatInto(x d128, formatStyle int, out []byte) int {
+	_ = out[const_FORMAT_INTO_ROOM-1]
+	if (formatStyle == const_FORMAT_AUTO || formatStyle == const_FORMAT_ENGINEERING) && d128_isFIN(x) {
+		c := d128_u128(x)
+		if c.dw1 == 0 {
+			qExp := d128_qExp(x)
+			if qExp == 0 {
+				return intoIntegerString64(out, d128_signFlag(x), uint64(c.dw0))
+			}
+			n := digitLen_int_128(c.dw0, 0)
+			eExp := qExp
+			if n != 0 {
+				eExp = qExp + n - 1
+			}
+			if qExp < 0 && eExp >= const_MIN_PLAIN_EXPONENT {
+				return intoDecimalPointString64(out, d128_signFlag(x), uint64(c.dw0), n, -qExp)
+			}
+		}
+	}
+	return copy(out, d128ToString(x, formatStyle))
+}
+
+// Room `d128_formatInto` needs in its destination.
+const const_FORMAT_INTO_ROOM = 64
+
+// `d128_formatInto`'s twin of toIntegerString64: writes the integer text of coefficient u
+// into out (64 bytes of room) and returns its length.
+func intoIntegerString64(out []byte, sign bool, u uint64) int {
+	ascii := unsafe.Pointer(unsafe.SliceData(out))
+	s := int(boolToInt64(sign))
+	n := digitLen_int_128(int64(u), 0)
+	if n == 0 {
+		n = 1
+	}
+	l0, l1, l2 := u64ToLanes(u)
+	writeByte(ascii, 0, ascii_minus)
+	p := 24 - n
+	for j := 0; j < n; j += 8 {
+		storeLane(ascii, s+j, laneWindow(l0, l1, l2, p+j))
+	}
+	return s + n
+}
+
+// `d128_formatInto`'s twin of toDecimalPointString64: writes the decimal-point text of the
+// n-digit coefficient u with f digits after the point into out (64 bytes of room) and
+// returns its length.
+func intoDecimalPointString64(out []byte, sign bool, u uint64, n int, f int) int {
+	ascii := unsafe.Pointer(unsafe.SliceData(out))
+	s := int(boolToInt64(sign))
+	l0, l1, l2 := u64ToLanes(u)
+	p := 24 - n
+	writeByte(ascii, 0, ascii_minus)
+	if n > f {
+		ip := n - f
+		for j := 0; j < ip; j += 8 {
+			storeLane(ascii, s+j, laneWindow(l0, l1, l2, p+j))
+		}
+		writeByte(ascii, s+ip, ascii_dot)
+		at := s + ip + 1
+		for j := 0; j < f; j += 8 {
+			storeLane(ascii, at+j, laneWindow(l0, l1, l2, p+ip+j))
+		}
+		return s + n + 1
+	}
+	// "0." then f - n zeros, then the n digits: one prefix word, digits stored over its tail.
+	storeLane(ascii, s, const_LANE_ZERO_POINT_ZEROS)
+	at := s + 2 + (f - n)
+	for j := 0; j < n; j += 8 {
+		storeLane(ascii, at+j, laneWindow(l0, l1, l2, p+j))
+	}
+	return s + 2 + f
 }

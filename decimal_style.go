@@ -43,3 +43,19 @@ func (s Style) String() string {
 func (d Decimal128) Text(style Style) string {
 	return d128_format(d.core, int(style))
 }
+
+// Append appends the text of this value in the given style to b and returns the
+// extended slice, like `strconv.AppendInt`. The bytes are those of `Text(style)`.
+// When b has at least 64 bytes of spare capacity the text is written straight into
+// it, with no allocation; otherwise it is rendered into a local 64-byte scratch and
+// appended, growing b.
+func (d Decimal128) Append(b []byte, style Style) []byte {
+	start := len(b)
+	if cap(b)-start >= const_FORMAT_INTO_ROOM {
+		n := d128_formatInto(d.core, int(style), b[start:start+const_FORMAT_INTO_ROOM])
+		return b[:start+n]
+	}
+	var scratch [const_FORMAT_INTO_ROOM]byte
+	n := d128_formatInto(d.core, int(style), scratch[:])
+	return append(b, scratch[:n]...)
+}

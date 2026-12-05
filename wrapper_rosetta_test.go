@@ -1,6 +1,7 @@
 package decimal128
 
 import (
+	"encoding"
 	"fmt"
 	"math"
 	"strconv"
@@ -391,11 +392,36 @@ func wrapFormat(c *rosettaCase, style Style) (outcome, string) {
 	if len(c.operands) != 1 {
 		return outUnsupported, "bad operand count"
 	}
-	got := decodeOperandWrapper(c.operands[0]).Text(style)
+	got := textCheckedAppend(decodeOperandWrapper(c.operands[0]), style)
 	if got == c.result && c.expectedFlags == "" {
 		return outPass, ""
 	}
 	return outFail, "got " + got + " want " + c.result
+}
+
+// Decimal128 is an encoding.TextAppender.
+var _ encoding.TextAppender = Decimal128{}
+
+// textCheckedAppend renders v with Text and also with Append: after a prefix in a
+// buffer with room to spare (written in place), and into a nil and a nearly-full
+// small buffer (the scratch-and-grow branch); for StyleAutomatic also with
+// AppendText (FormatIntoWorkOrder.md Section 2.3). A byte mismatch returns the text
+// prefixed with "INTO-MISMATCH:", which fails the case.
+func textCheckedAppend(v Decimal128, style Style) string {
+	got := v.Text(style)
+	roomy := v.Append(append(make([]byte, 0, 80), "ab"...), style)
+	grown := v.Append(nil, style)
+	small := v.Append(append(make([]byte, 0, 8), "abcde"...), style)
+	if string(roomy) != "ab"+got || string(grown) != got || string(small) != "abcde"+got {
+		return "INTO-MISMATCH:" + got
+	}
+	if style == StyleAutomatic {
+		text, err := v.AppendText([]byte("x"))
+		if err != nil || string(text) != "x"+got {
+			return "INTO-MISMATCH:" + got
+		}
+	}
+	return got
 }
 
 // wrapBinaryBool runs a flag-free two-operand predicate and checks the value
@@ -718,7 +744,7 @@ func wrapDectestFormat(c *rosettaCase, style Style) (outcome, string) {
 		return outUnsupported, "rounding mode not representable"
 	}
 	ctx := NewContextWithRounding(rnd)
-	got := ctx.ParseOrNaN(c.operands[0]).Text(style)
+	got := textCheckedAppend(ctx.ParseOrNaN(c.operands[0]), style)
 	flags := wrapperFlagLetters(ctx.RaisedFlags())
 	if got == c.result && flags == c.expectedFlags {
 		return outPass, ""
