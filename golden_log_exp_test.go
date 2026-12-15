@@ -22,8 +22,8 @@ import (
 // goldenKotlinErrors: golden lines whose Kotlin result is wrong, with the
 // correct BID result. exp of a tiny positive x under round-toward-positive:
 // e^x > 1, so the result is the next decimal128 above 1 (1.000…001, coefficient
-// 10^33 + 1), not 1. Kotlin's 38-digit exp rounded 1 + x to exactly 1; the D48
-// exp applies the tiny-argument rule.
+// 10^33 + 1), not 1. Kotlin's 38-digit exp rounded 1 + x to exactly 1; Go's
+// multiple-precision exp rounds it correctly.
 var goldenKotlinErrors = map[string]string{
 	"bid128_exp 2 [00000000000000000000000000000001] [2ffe314dc6448d9338c15b0a00000000] 20": "[2ffe314dc6448d9338c15b0a00000001]",
 	"bid128_exp 2 [00000000000000000000000000000003] [2ffe314dc6448d9338c15b0a00000000] 20": "[2ffe314dc6448d9338c15b0a00000001]",

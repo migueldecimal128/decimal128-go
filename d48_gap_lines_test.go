@@ -1,6 +1,6 @@
 package decimal128
 
-// D48 gap-line identity (D48GoWorkOrder.md Phase 3 / 4 gate; Swift TestD48GapLines,
+// D48 gap lines (D48GoWorkOrder.md Phase 3 / 4 gate; Swift TestD48GapLines,
 // Zig d48_gap_lines_test.zig). The sweep files in resources/rosetta/native
 // comment out each line the D48 configuration doesn't get right, recording the
 // Zig prototype's D48 answer:
@@ -8,9 +8,10 @@ package decimal128
 //	// gap: <line with the correct result> | d48: <D48 result>
 //	// pow-cohort: …   // compound-1+x: …   (punchlist bugs, same note shape)
 //
-// Go must give exactly the recorded D48 answer on every such line (bitwise:
-// value and cohort). A difference -- including a line Go now gets right -- is
-// a bug in one of the ports.
+// Go has no D48: every transcendental function is computed in multiple
+// precision as Go's math/decimal computes them (multi_precision_elementary.go),
+// correctly rounded. So on every such line Go must give the line's own result,
+// the correct one (bitwise: value and cohort), and never the D48 answer.
 
 import (
 	"os"
@@ -79,7 +80,7 @@ func gapLineEvaluate(t *testing.T, op string, mode round, args []string) d128 {
 	return d128{}
 }
 
-func TestD48GapLinesEveryRecordedD48AnswerMatches(t *testing.T) {
+func TestD48GapLinesEveryRecordedD48GapIsCorrect(t *testing.T) {
 	tags := []string{"gap", "pow-cohort", "compound-1+x"}
 	// Swift / C / Rust / Zig: gap 49 / 350 / 5. No pow-cohort lines: the 16 rootn ones
 	// are active since RootnGeneralNWorkOrder.md, the 238 + 36 sweep / stress ones
@@ -144,10 +145,13 @@ func TestD48GapLinesEveryRecordedD48AnswerMatches(t *testing.T) {
 			if (arrow < 0) || !ok {
 				t.Fatalf("%s: bad gap line %q", e.file, line)
 			}
+			if arrow+1 >= len(body) {
+				t.Fatalf("%s: bad note line %q", e.file, line)
+			}
 			got := gapLineEvaluate(t, body[0], mode, body[2:arrow])
-			want, ok := d128_parse(d48Text)
+			want, ok := d128_parse(body[arrow+1])
 			if !ok {
-				t.Fatalf("%s: bad d48 answer %q", e.file, line)
+				t.Fatalf("%s: bad result %q", e.file, line)
 			}
 			counts[ti]++
 			if !d128_bitwiseEQ(got, want) {
@@ -158,7 +162,7 @@ func TestD48GapLinesEveryRecordedD48AnswerMatches(t *testing.T) {
 				}
 			}
 		}
-		t.Logf("%s recorded D48 answers: gap %d, pow-cohort %d, compound-1+x %d; %d differ",
+		t.Logf("%s recorded D48 gaps: gap %d, pow-cohort %d, compound-1+x %d; %d not correct",
 			e.file, counts[0], counts[1], counts[2], fileDiffs)
 		if counts != e.counts {
 			t.Errorf("%s: counts %v, want %v", e.file, counts, e.counts)
@@ -170,6 +174,6 @@ func TestD48GapLinesEveryRecordedD48AnswerMatches(t *testing.T) {
 		t.Errorf("%d recorded lines, want 498", total)
 	}
 	if diffs != 0 {
-		t.Errorf("%d lines where Go differs from the recorded D48 answer", diffs)
+		t.Errorf("%d lines where Go differs from the line's correct result", diffs)
 	}
 }

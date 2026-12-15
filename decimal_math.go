@@ -20,91 +20,64 @@ func (d Decimal128) FMA(a, b Decimal128) Decimal128 {
 }
 
 // Exp returns e raised to this value (`e^x`), rounded ties-to-even. Correctly
-// rounded, except that for arguments very close to 1 (for `Exp` and `Exp10`,
-// very close to 0) the result can be 1 ulp off, almost always in a directed
-// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// rounded in every rounding direction.
 func (d Decimal128) Exp() Decimal128 { return Decimal128{d128_exp_tte(d.core)} }
 
 // Exp10 returns 10 raised to this value (`10^x`), rounded ties-to-even.
-// Correctly rounded, except that for arguments very close to 1 (for `Exp` and
-// `Exp10`, very close to 0) the result can be 1 ulp off, almost always in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Correctly rounded in every rounding direction.
 func (d Decimal128) Exp10() Decimal128 { return Decimal128{d128_exp10_tte(d.core)} }
 
 // Ln returns the natural logarithm (`ln x`), rounded ties-to-even. Correctly
-// rounded, except that for arguments very close to 1 (for `Exp` and `Exp10`,
-// very close to 0) the result can be 1 ulp off, almost always in a directed
-// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// rounded in every rounding direction.
 func (d Decimal128) Ln() Decimal128 { return Decimal128{d128_ln_tte(d.core)} }
 
 // Log10 returns the base-10 logarithm (`log10 x`), rounded ties-to-even.
-// Correctly rounded, except that for arguments very close to 1 (for `Exp` and
-// `Exp10`, very close to 0) the result can be 1 ulp off, almost always in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Correctly rounded in every rounding direction.
 func (d Decimal128) Log10() Decimal128 { return Decimal128{d128_log10_tte(d.core)} }
 
 // LnP1 returns the natural logarithm of one plus this value (`ln(1 + x)`),
 // accurate for x near 0 where computing `Ln` of `1 + x` would lose digits,
-// rounded ties-to-even (IEEE 754 `logp1`). Correctly rounded, except that a
-// result very close to a rounding boundary can be 1 ulp off in a directed
-// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy";
-// LogP1ExpM1WorkOrder.md).
+// rounded ties-to-even (IEEE 754 `logp1`). Correctly rounded in every rounding
+// direction.
 func (d Decimal128) LnP1() Decimal128 { return Decimal128{d128_lnp1_tte(d.core)} }
 
 // Log2P1 returns the base-2 logarithm of one plus this value (`log2(1 + x)`),
-// rounded ties-to-even (IEEE 754 `log2p1`). Correctly rounded, except that a
-// result very close to a rounding boundary can be 1 ulp off in a directed
-// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy";
-// LogP1ExpM1WorkOrder.md).
+// rounded ties-to-even (IEEE 754 `log2p1`). Correctly rounded in every rounding
+// direction.
 func (d Decimal128) Log2P1() Decimal128 { return Decimal128{d128_log2p1_tte(d.core)} }
 
 // Log10P1 returns the base-10 logarithm of one plus this value (`log10(1 +
-// x)`), rounded ties-to-even (IEEE 754 `log10p1`). Correctly rounded, except
-// that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// x)`), rounded ties-to-even (IEEE 754 `log10p1`). Correctly rounded in every
+// rounding direction.
 func (d Decimal128) Log10P1() Decimal128 { return Decimal128{d128_log10p1_tte(d.core)} }
 
 // ExpM1 returns `e` raised to this value, minus one (`e^x - 1`), accurate for x
 // near 0 where computing `exp(x) - 1` would cancel, rounded ties-to-even (IEEE
-// 754 `expm1`). Correctly rounded, except that a result very close to a
-// rounding boundary can be 1 ulp off in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy";
-// LogP1ExpM1WorkOrder.md).
+// 754 `expm1`). Correctly rounded in every rounding direction.
 func (d Decimal128) ExpM1() Decimal128 { return Decimal128{d128_expm1_tte(d.core)} }
 
 // Exp10M1 returns 10 raised to this value, minus one (`10^x - 1`), rounded
-// ties-to-even (IEEE 754 `exp10m1`). Correctly rounded, except that a result
-// very close to a rounding boundary can be 1 ulp off in a directed rounding
-// mode (CrossPlatformArchitecture.md, "Transcendental accuracy";
-// LogP1ExpM1WorkOrder.md).
+// ties-to-even (IEEE 754 `exp10m1`). Correctly rounded in every rounding
+// direction.
 func (d Decimal128) Exp10M1() Decimal128 { return Decimal128{d128_exp10m1_tte(d.core)} }
 
 // PowInt returns this value raised to the integer power `n` (`d^n`), rounded
-// ties-to-even (IEEE 754 `pown`). Correctly rounded, except that for arguments
-// very close to 1 (for `Exp` and `Exp10`, very close to 0) the result can be 1
-// ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// ties-to-even (IEEE 754 `pown`). Correctly rounded in every rounding
+// direction.
 func (d Decimal128) PowInt(n int) Decimal128 { return Decimal128{d128_pown_tte(d.core, n)} }
 
 // Pow returns this value raised to the decimal power `exponent` (`d^exponent`),
 // rounded ties-to-even (IEEE 754 `pow`). A negative base with a non-integer
-// exponent yields NaN (`FlagInvalidOperation`). Correctly rounded, except that
-// for arguments very close to 1 (for `Exp` and `Exp10`, very close to 0) the
-// result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// exponent yields NaN (`FlagInvalidOperation`). Correctly rounded in every
+// rounding direction.
 func (d Decimal128) Pow(exponent Decimal128) Decimal128 {
 	return Decimal128{d128_pow_tte(d.core, exponent.core)}
 }
 
 // Root returns the `n`th root of this value (`d^(1/n)`), rounded ties-to-even
 // (IEEE 754 `rootn`). An even-degree root of a negative value yields NaN
-// (`FlagInvalidOperation`); `n` must be non-zero. Correctly rounded, except
-// that for arguments very close to 1 (for `Exp` and `Exp10`, very close to 0)
-// the result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// (`FlagInvalidOperation`); `n` must be non-zero. Correctly rounded in every
+// rounding direction.
 func (d Decimal128) Root(n int) Decimal128 { return Decimal128{d128_rootn_tte(d.core, n)} }
 
 // Compound returns `(1 + d)` raised to the integer power `n` (IEEE 754
@@ -156,102 +129,74 @@ func (c *Context) FMA(a, b, addend Decimal128) Decimal128 {
 	return Decimal128{d128_fma_ctx(a.core, b.core, addend.core, c.core)}
 }
 
-// Exp returns `e^x`, flag-tracked through this context. Correctly rounded,
-// except that for arguments very close to 1 (for `Exp` and `Exp10`, very close
-// to 0) the result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Exp returns `e^x`, flag-tracked through this context. Correctly rounded in
+// every rounding direction.
 func (c *Context) Exp(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp_ctx(x.core, c.core)}
 }
 
-// Exp10 returns `10^x`, flag-tracked through this context. Correctly rounded,
-// except that for arguments very close to 1 (for `Exp` and `Exp10`, very close
-// to 0) the result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Exp10 returns `10^x`, flag-tracked through this context. Correctly rounded in
+// every rounding direction.
 func (c *Context) Exp10(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10_ctx(x.core, c.core)}
 }
 
-// Ln returns ln x, flag-tracked through this context.
-// Correctly rounded, except that for arguments very close to 1 (for `exp`
-// and `exp10`, very close to 0) the result can be 1 ulp off, almost always in
-// a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Ln returns ln x, flag-tracked through this context. Correctly rounded in
+// every rounding direction.
 func (c *Context) Ln(x Decimal128) Decimal128 {
 	return Decimal128{d128_ln_ctx(x.core, c.core)}
 }
 
-// Log10 returns `log10 x`, flag-tracked through this context. Correctly
-// rounded, except that for arguments very close to 1 (for `Exp` and `Exp10`,
-// very close to 0) the result can be 1 ulp off, almost always in a directed
-// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Log10 returns `log10 x`, flag-tracked through this context. Correctly rounded
+// in every rounding direction.
 func (c *Context) Log10(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10_ctx(x.core, c.core)}
 }
 
 // LnP1 returns `ln(1 + x)`, flag-tracked through this context. Correctly
-// rounded, except that a result very close to a rounding boundary can be 1 ulp
-// off in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+// rounded in every rounding direction.
 func (c *Context) LnP1(x Decimal128) Decimal128 {
 	return Decimal128{d128_lnp1_ctx(x.core, c.core)}
 }
 
 // Log2P1 returns `log2(1 + x)`, flag-tracked through this context. Correctly
-// rounded, except that a result very close to a rounding boundary can be 1 ulp
-// off in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+// rounded in every rounding direction.
 func (c *Context) Log2P1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log2p1_ctx(x.core, c.core)}
 }
 
 // Log10P1 returns `log10(1 + x)`, flag-tracked through this context. Correctly
-// rounded, except that a result very close to a rounding boundary can be 1 ulp
-// off in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+// rounded in every rounding direction.
 func (c *Context) Log10P1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10p1_ctx(x.core, c.core)}
 }
 
-// ExpM1 returns `e^x - 1`, flag-tracked through this context. Correctly
-// rounded, except that a result very close to a rounding boundary can be 1 ulp
-// off in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+// ExpM1 returns `e^x - 1`, flag-tracked through this context. Correctly rounded
+// in every rounding direction.
 func (c *Context) ExpM1(x Decimal128) Decimal128 {
 	return Decimal128{d128_expm1_ctx(x.core, c.core)}
 }
 
 // Exp10M1 returns `10^x - 1`, flag-tracked through this context. Correctly
-// rounded, except that a result very close to a rounding boundary can be 1 ulp
-// off in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+// rounded in every rounding direction.
 func (c *Context) Exp10M1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10m1_ctx(x.core, c.core)}
 }
 
 // PowInt returns `x^n` for an integer power `n` (IEEE 754 `pown`),
-// flag-tracked. Correctly rounded, except that for arguments very close to 1
-// (for `Exp` and `Exp10`, very close to 0) the result can be 1 ulp off, almost
-// always in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy").
+// flag-tracked. Correctly rounded in every rounding direction.
 func (c *Context) PowInt(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_pown_ctx(x.core, n, c.core)}
 }
 
 // Pow returns `x^exponent` for a decimal power `exponent` (IEEE 754 `pow`),
-// flag-tracked. Correctly rounded, except that for arguments very close to 1
-// (for `Exp` and `Exp10`, very close to 0) the result can be 1 ulp off, almost
-// always in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy").
+// flag-tracked. Correctly rounded in every rounding direction.
 func (c *Context) Pow(x, exponent Decimal128) Decimal128 {
 	return Decimal128{d128_pow_ctx(x.core, exponent.core, c.core)}
 }
 
-// Root returns the nth root of x (IEEE 754 rootn), flag-tracked.
-// Correctly rounded, except that for arguments very close to 1 (for `exp`
-// and `exp10`, very close to 0) the result can be 1 ulp off, almost always in
-// a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Root returns the nth root of x (IEEE 754 rootn), flag-tracked. Correctly
+// rounded in every rounding direction.
 func (c *Context) Root(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_rootn_ctx(x.core, n, c.core)}
 }
@@ -308,102 +253,74 @@ func (r Rounding) Square(x Decimal128) Decimal128 {
 	return Decimal128{d128_square_rnd(x.core, r.core())}
 }
 
-// Exp returns `e^x`, rounded in this direction. Correctly rounded, except that
-// for arguments very close to 1 (for `Exp` and `Exp10`, very close to 0) the
-// result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Exp returns `e^x`, rounded in this direction. Correctly rounded in every
+// rounding direction.
 func (r Rounding) Exp(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp_rnd(x.core, r.core())}
 }
 
-// Exp10 returns `10^x`, rounded in this direction. Correctly rounded, except
-// that for arguments very close to 1 (for `Exp` and `Exp10`, very close to 0)
-// the result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Exp10 returns `10^x`, rounded in this direction. Correctly rounded in every
+// rounding direction.
 func (r Rounding) Exp10(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10_rnd(x.core, r.core())}
 }
 
-// Ln returns ln x, rounded in this direction.
-// Correctly rounded, except that for arguments very close to 1 (for `exp`
-// and `exp10`, very close to 0) the result can be 1 ulp off, almost always in
-// a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Ln returns ln x, rounded in this direction. Correctly rounded in every
+// rounding direction.
 func (r Rounding) Ln(x Decimal128) Decimal128 {
 	return Decimal128{d128_ln_rnd(x.core, r.core())}
 }
 
-// Log10 returns `log10 x`, rounded in this direction. Correctly rounded, except
-// that for arguments very close to 1 (for `Exp` and `Exp10`, very close to 0)
-// the result can be 1 ulp off, almost always in a directed rounding mode
-// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Log10 returns `log10 x`, rounded in this direction. Correctly rounded in
+// every rounding direction.
 func (r Rounding) Log10(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10_rnd(x.core, r.core())}
 }
 
-// LnP1 returns `ln(1 + x)`, rounded in this direction. Correctly rounded,
-// except that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// LnP1 returns `ln(1 + x)`, rounded in this direction. Correctly rounded in
+// every rounding direction.
 func (r Rounding) LnP1(x Decimal128) Decimal128 {
 	return Decimal128{d128_lnp1_rnd(x.core, r.core())}
 }
 
-// Log2P1 returns `log2(1 + x)`, rounded in this direction. Correctly rounded,
-// except that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// Log2P1 returns `log2(1 + x)`, rounded in this direction. Correctly rounded in
+// every rounding direction.
 func (r Rounding) Log2P1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log2p1_rnd(x.core, r.core())}
 }
 
-// Log10P1 returns `log10(1 + x)`, rounded in this direction. Correctly rounded,
-// except that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// Log10P1 returns `log10(1 + x)`, rounded in this direction. Correctly rounded
+// in every rounding direction.
 func (r Rounding) Log10P1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10p1_rnd(x.core, r.core())}
 }
 
-// ExpM1 returns `e^x - 1`, rounded in this direction. Correctly rounded, except
-// that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// ExpM1 returns `e^x - 1`, rounded in this direction. Correctly rounded in
+// every rounding direction.
 func (r Rounding) ExpM1(x Decimal128) Decimal128 {
 	return Decimal128{d128_expm1_rnd(x.core, r.core())}
 }
 
-// Exp10M1 returns `10^x - 1`, rounded in this direction. Correctly rounded,
-// except that a result very close to a rounding boundary can be 1 ulp off in a
-// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy"; LogP1ExpM1WorkOrder.md).
+// Exp10M1 returns `10^x - 1`, rounded in this direction. Correctly rounded in
+// every rounding direction.
 func (r Rounding) Exp10M1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10m1_rnd(x.core, r.core())}
 }
 
 // PowInt returns `x^n` for an integer power `n` (IEEE 754 `pown`), rounded in
-// this direction. Correctly rounded, except that for arguments very close to 1
-// (for `Exp` and `Exp10`, very close to 0) the result can be 1 ulp off, almost
-// always in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy").
+// this direction. Correctly rounded in every rounding direction.
 func (r Rounding) PowInt(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_pown_rnd(x.core, n, r.core())}
 }
 
 // Pow returns `x^exponent` for a decimal power `exponent` (IEEE 754 `pow`),
-// rounded in this direction. Correctly rounded, except that for arguments very
-// close to 1 (for `Exp` and `Exp10`, very close to 0) the result can be 1 ulp
-// off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
-// "Transcendental accuracy").
+// rounded in this direction. Correctly rounded in every rounding direction.
 func (r Rounding) Pow(x, exponent Decimal128) Decimal128 {
 	return Decimal128{d128_pow_rnd(x.core, exponent.core, r.core())}
 }
 
 // Root returns the nth root of x (IEEE 754 rootn), rounded in this direction.
-// Correctly rounded, except that for arguments very close to 1 (for `exp`
-// and `exp10`, very close to 0) the result can be 1 ulp off, almost always in
-// a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental
-// accuracy").
+// Correctly rounded in every rounding direction.
 func (r Rounding) Root(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_rootn_rnd(x.core, n, r.core())}
 }

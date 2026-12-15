@@ -1,9 +1,7 @@
-// Natural log and base-10 log. The finite non-zero magnitude is computed in the
-// 48-digit D48 domain (D128LogD48: argument reduction, square-root reduction, an
-// [11/12] Pade approximation), then rounded once into D128 with the caller's rounding.
-// Correctly rounded except in the documented 1-ulp gap for arguments very close to 1
-// in directed modes (CrossPlatformArchitecture.md Section 12, "Transcendental
-// Accuracy").
+// Natural log and base-10 log. A finite x above zero is computed in multiple precision
+// to as many digits as the rounding needs (multi_precision_elementary.go, Go's
+// math/decimal method), then rounded once: correctly rounded in every rounding
+// direction.
 
 package decimal128
 
@@ -15,11 +13,8 @@ func d128_ln_ctx(x d128, ctx *context) d128 {
 	return d128_ln_rnd_ctxnull(x, ctx.round, ctx)
 }
 
-// IEEE 754-2019 Section 9.2 log(x), the natural logarithm. The finite nonzero
-// magnitude is computed in the 48-digit D48 domain (argument reduction,
-// square-root reduction, an [11/12] Pade approximant), then rounded once with
-// the caller's rounding. Correctly rounded, except within the documented 1-ulp
-// gap (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// IEEE 754-2019 Section 9.2 log(x), the natural logarithm: correctly rounded in
+// every rounding direction.
 func d128_ln_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
@@ -80,22 +75,10 @@ func logDispatch(x d128, isLog10 bool, rounding round, ctxnull *context) d128 {
 
 // --- magnitude ---
 
-// The D48 magnitude (D128LogD48), rounded once into D128.
+// ln(x) or log10(x) for a finite x above zero, rounded once into D128. ln(1) = 0 is
+// the one exact natural log; log10's exact results take the fast path above.
 func logImplFNZ(x d128, isLog10 bool, rounding round, ctxnull *context) d128 {
-	r := d48_logMagnitude(d48_fromD128(x, false), isLog10)
-	result := finalizeD48_ctxnull(r, rounding, ctxnull)
-
-	// A non-zero ln/log10 of a finite value is irrational -- always INEXACT. The
-	// final round usually sets it, but when the 48-digit value lands on an
-	// exact-looking value the round sees no residue, so force the flag. (r == 0
-	// is the lone exact case, ln(1) = 0; log10 exacts are power-of-10
-	// fast-pathed in logDispatch.) ln / log10 have no exact rule beyond those,
-	// so they don't run the boundary test: a result near a rounding boundary is
-	// rounded as is (the documented 1-ulp gap near 1, CrossPlatformArchitecture.md).
-	if d48_isZero(r) {
-		return result
-	}
-	return d48_forceInexact(result, ctxnull)
+	return roundUnroundedResult_ctxnull(multiPrecisionLog128(unpackedFromD128(x), isLog10), rounding, ctxnull)
 }
 
 // True iff x is exactly an integer power of ten (1*10^n) -- the log10 fast path.

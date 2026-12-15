@@ -1,6 +1,5 @@
-// Parse a decimal128 (and the exact 48-digit D48, d48_parse) from text. Accepts an
-// optional sign, a coefficient with an optional '.', an optional 'E'/'e' exponent, '_'
-// digit separators, Inf / Infinity, and NaN / qNaN / sNaN with an optional decimal
+// Parse a decimal128 from text. Accepts an optional sign, a coefficient with an
+// optional '.', an optional 'E'/'e' exponent, '_' digit separators, Inf / Infinity, and NaN / qNaN / sNaN with an optional decimal
 // payload (words case-insensitive). `d128_parse_ctxnull` is the general body: on
 // syntactic failure it returns nil and signals invalidOperation on a non-nil context.
 // `d128_parseOrNaN` is best effort: a quiet NaN on failure, never nil.
@@ -63,78 +62,6 @@ func d128_parseOrNaN(s string) d128 {
 		return d
 	}
 	return const_D128_QNAN0
-}
-
-// Parse a `D48` exactly: an optional sign, digits with at most one '.', an
-// optional exponent; at most 48 significant digits. Traps on malformed or
-// inexact input. A zero parses to D48_ZERO (no -0).
-func d48_parse(s string) d48 {
-	b := []byte(s)
-	i := 0
-	sign := false
-	if (i < len(b)) && ((b[i] == ascii_plus) || (b[i] == ascii_minus)) {
-		sign = b[i] == ascii_minus
-		i += 1
-	}
-	var coeff u320
-	sigDigits := 0
-	anyDigit := false
-	fracDigits := 0
-	hasDot := false
-	for i < len(b) {
-		ch := b[i]
-		if (ch >= ascii_0) && (ch <= ascii_9) {
-			anyDigit = true
-			if hasDot {
-				fracDigits += 1
-			}
-			if !coeff.isZero() || (ch != ascii_0) {
-				sigDigits += 1
-			}
-			if sigDigits > 48 {
-				impossible("D48 parse: more than 48 significant digits")
-			}
-			coeff = add_320_320x64(mulPow10_320(coeff, 1), int64(ch-ascii_0))
-		} else if (ch == ascii_dot) && !hasDot {
-			hasDot = true
-		} else {
-			break
-		}
-		i += 1
-	}
-	if !anyDigit {
-		impossible("D48 parse error")
-	}
-	exp := 0
-	if (i < len(b)) && ((b[i] == 'e') || (b[i] == 'E')) {
-		i += 1
-		expSign := false
-		if (i < len(b)) && ((b[i] == ascii_plus) || (b[i] == ascii_minus)) {
-			expSign = b[i] == ascii_minus
-			i += 1
-		}
-		start := i
-		for (i < len(b)) && (b[i] >= ascii_0) && (b[i] <= ascii_9) {
-			exp = exp*10 + int(b[i]-ascii_0)
-			if exp > 1_000_000_000 {
-				impossible("D48 parse: exponent out of range")
-			}
-			i += 1
-		}
-		if i == start {
-			impossible("D48 parse error")
-		}
-		if expSign {
-			exp = -exp
-		}
-	}
-	if i != len(b) {
-		impossible("D48 parse error")
-	}
-	if coeff.isZero() {
-		return const_D48_ZERO // the internal domain has no −0
-	}
-	return d48_fromSignQExp_160(sign, exp-fracDigits, coeff.u192())
 }
 
 type txt struct {

@@ -18,7 +18,7 @@ import (
 // (realistic branch history), so ns/op is the mean over the pool.
 //
 // The op-benchmark suite doesn't cover these functions (BenchmarkMatrix.md),
-// so this is where the D48 cost ceiling (2× D38 per op) is measured.
+// so this is where their cost is measured.
 //
 // Run: go test -run '^$' -bench Transc -count 3
 
