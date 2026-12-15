@@ -62,8 +62,9 @@ func compareSameHighWord(x, y d128) comparison754 {
 	return const_CMP754_EQ + (order ^ -negative) + negative
 }
 
-// comparePartial754Slow is the compare past the inline test, for the quiet core or,
-// with signaling set, the signaling one (a finite one-word pair signals nothing).
+// comparePartial754Slow is the compare past the inline test, for the quiet and the
+// signaling entries without a context alike: without a context the signaling
+// compare's only extra step, signalInvalidCompare_quiet, is empty.
 // For one-word operands a zero or differing signs decide at once; otherwise the
 // coefficient of the operand with the larger exponent is scaled by 10^gap, gap
 // capped at 19 (a larger gap with a nonzero coefficient decides by itself), and
@@ -71,12 +72,12 @@ func compareSameHighWord(x, y d128) comparison754 {
 // branches (go-decimal's ubdCmpWord). Everything else takes the general core.
 //
 // Go cannot force code inline, and the word path is far over the inliner's budget,
-// so it is written out here rather than called, and one function serves both cores:
+// so it is written out here rather than called, and one function serves both entries:
 // a one-word compare that fails the inline test makes this one call. Out of line,
 // like d128_add_slow_tte.
 //
 //go:noinline
-func comparePartial754Slow(x, y d128, signaling bool) comparison754 {
+func comparePartial754Slow(x, y d128) comparison754 {
 	if sameHighWordOneWord(x, y) {
 		return compareSameHighWord(x, y)
 	}
@@ -117,10 +118,17 @@ func comparePartial754Slow(x, y d128, signaling bool) comparison754 {
 		order = (order ^ -xNegative) + xNegative // reversed for negative operands
 		return const_CMP754_EQ + order
 	}
-	if signaling {
-		return comparePartialSignaling754(x, y)
+	// The general core's dispatch, written out here so that a two-word or non-finite
+	// pair makes no call more than it did before the word path: Go does not inline
+	// comparePartialQuiet754 (cost 283) into this function. Without a context the
+	// quiet and signaling compares do the same (signalInvalidCompare_quiet is empty).
+	if bothFinite(x, y) {
+		return compareFinFin(x, y)
 	}
-	return comparePartialQuiet754(x, y)
+	if d128_isNAN(x) || d128_isNAN(y) {
+		return const_CMP754_UNORDERED
+	}
+	return compareNonFinite(x, y)
 }
 
 // The quiet core for the entries without a context: only the same sign and exponent
@@ -128,12 +136,12 @@ func comparePartial754Slow(x, y d128, signaling bool) comparison754 {
 // and the call do not both fit Go's inlining budget, so the test is the slow
 // function's first (see comparePartial754Slow) and this wrapper is the call.
 func comparePartialQuiet754WithWordPath(x, y d128) comparison754 {
-	return comparePartial754Slow(x, y, false)
+	return comparePartial754Slow(x, y)
 }
 
 // The signaling core for the entries without a context, as the quiet one.
 func comparePartialSignaling754WithWordPath(x, y d128) comparison754 {
-	return comparePartial754Slow(x, y, true)
+	return comparePartial754Slow(x, y)
 }
 
 // --- Int boundary (quiet) ---
