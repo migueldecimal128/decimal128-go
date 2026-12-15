@@ -73,9 +73,9 @@ genuinely diverges and should be locked before coding.
   (Residue 0–3, Round 0–4, Exception754 bit positions 0–4). User-facing wrapper enums
   are idiomatic Go (`camelCase`/exported), crossing the boundary as `int`.
 - **D-G7a — `const_` prefix.** Every core constant (enum `const`, scalar `const`,
-  and constant-valued package `var`: tables, `d128`/`d48`/`u320` values) is named
+  and constant-valued package `var`: tables, `d128`/`u320` values) is named
   `const_` + its cross-port `SCREAMING_SNAKE_CASE` name: `const_ROUND_TIES_TO_EVEN`,
-  `const_D128_QNAN0`, `const_D48_LN_TABLE`, `const_POW10`. The lowercase prefix keeps
+  `const_D128_QNAN0`, `const_EXP_T1`, `const_POW10`. The lowercase prefix keeps
   it unexported (Go decides visibility by case; an exported `var` could be reassigned
   by any caller), and the suffix stays greppable against the sibling ports.
   Constants Swift itself spells in camelCase (`padeExpPWeights`, `ascii_0`, `maxMask`)

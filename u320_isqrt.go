@@ -1,6 +1,6 @@
-// Floor square root of a U320 for the D48 sqrt: Newton from above, s <- (s + r/s) / 2
-// with the 320/160 MG divide, until s stops decreasing (about three divides for D48's
-// 95-96-digit radicands). The floor root is unique, so the result is the same in every
+// Floor square root of a U320, written for D48's sqrt (nothing in the library uses it
+// now): Newton from above, s <- (s + r/s) / 2 with the 320/160 MG divide, until s stops
+// decreasing (about three divides for 95-96-digit radicands). The floor root is unique, so the result is the same in every
 // port whatever the start.
 //
 // In Go: the start (>= the root) comes from a float64 sqrt of the top 62-63 bits;

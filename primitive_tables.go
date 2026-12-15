@@ -1,6 +1,6 @@
 // Shared read-only power-of-ten tables (PrimitiveLayer.md Section 4.5, D16):
 // 10^0..10^38 as 128-bit entries, 10^39..10^77 as 256-bit entries, the 320-bit powers
-// the D48 domain reads, and 5^0..5^13. Core reads only the dword surface
+// 10^78..10^96 (region C), and 5^0..5^13. Core reads only the dword surface
 // (pow10_128_dw0/_dw1, pow10_256_dw0..3, pow10_320_dw0..4, pow5_64); Primitive composes
 // whole values from those accessors. Every index is masked (POW10_BCE and its
 // siblings), so each read is provably in bounds. The values are the same in every
@@ -86,9 +86,10 @@ func pow10_256_dw1(i int) int64 { return const_POW10[(const_POW10_QUAD_BASE+(i<<
 func pow10_256_dw2(i int) int64 { return const_POW10[(const_POW10_QUAD_BASE+(i<<2)+2)&const_POW10_BCE] }
 func pow10_256_dw3(i int) int64 { return const_POW10[(const_POW10_QUAD_BASE+(i<<2)+3)&const_POW10_BCE] }
 
-// Region C: 10^78..10^96 for the D48 width-aware power-of-ten reads
+// Region C: 10^78..10^96 for the width-aware power-of-ten reads of the U320 helpers
 // (D48GoWorkOrder.md G-4; Swift D128_POW10_320_DW, C POW10_320_DW, Rust
-// POW10_320_DW). 10^0..10^77 stay in pow10 above (regions A/B) and are not
+// POW10_320_DW). Only the U320 helpers read it, and nothing in the library uses
+// them now. 10^0..10^77 stay in pow10 above (regions A/B) and are not
 // duplicated. Entry e = k - 78 occupies const_POW10_320_DW[5e .. 5e+4] as five ascending
 // dwords; entries 19..31 are zero padding so a single `& const_POW10_320_BCE` on the
 // entry index proves every read in bounds. 10^96 < 2^320. Values computed

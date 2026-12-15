@@ -1,6 +1,7 @@
-// U192 and U320, the D48 domain's integer types: U192 holds a D48 coefficient as a
-// value (< 10^48 < 2^160, three limbs); U320 holds every D48 intermediate (< 10^96 <
-// 2^320, five limbs). Both mirror U256: signed int64 limb fields in ascending order
+// U192 and U320, the integer types written for D48 (removed): U192 holds a 48-digit
+// coefficient as a value (< 10^48 < 2^160, three limbs); U320 holds products and
+// scaled values below 10^96 (< 2^320, five limbs). Nothing in the library uses them
+// now; u320_test.go keeps them checked. Both mirror U256: signed int64 limb fields in ascending order
 // (D23), with the arithmetic on unsigned 64-bit limbs.
 //
 // In Go: the arithmetic runs on uint64 limbs through math/bits, and every multiply is

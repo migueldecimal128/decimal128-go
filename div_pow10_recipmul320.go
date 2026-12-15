@@ -1,26 +1,26 @@
-// 320-bit-dividend recipmul divPow10 kernel for the D48 domain: the 256-bit kernel
+// 320-bit-dividend recipmul divPow10 kernel, written for D48 (removed): the 256-bit kernel
 // (D47) one tier up. Strip k-1 low bits (the 2^(k-1) factor of 10^k), multiply by the
 // 5^k reciprocal M = ceil(2^S / 5^k) (<= 320 bits, five dwords) with the 5x5 comba,
 // take P >> S = 2q + roundBit, and classify the residue from the product bits.
-// Contract: 1 <= k <= 96, x < 10^96 (every D48 intermediate). The tables are in
-// DivPow10RecipMul320Tables (generated).
+// Contract: 1 <= k <= 96, x < 10^96. The tables are in
+// DivPow10RecipMul320Tables (generated). Nothing in the library uses this kernel now;
+// u320_test.go keeps it checked.
 
 package decimal128
 
-// The 320-bit-dividend recipmul divPow10 kernel for the D48 domain: x / 10^k
-// with the residue of the discarded digits. Contract: 1 <= k <= 96, x < 10^96
-// (every D48 intermediate).
+// The 320-bit-dividend recipmul divPow10 kernel: x / 10^k with the residue of
+// the discarded digits. Contract: 1 <= k <= 96, x < 10^96.
 func divPow10_q320res_320_recipmul(x u320, k int) quot320Residue {
 	return recipmul320(x, k)
 }
 
-// Fixed-k entry points for d48_finalize_320's common drops: a 95-96-digit
+// Fixed-k entry points for the common drops of D48's finalize (removed): a 95-96-digit
 // product loses 47 or 48 digits, a 49-digit quotient 1. Go does not fold a
 // literal k into recipmul320 (the body is over the inliner's budget), so each
 // entry calls a generated body with k, S and M folded in
 // (div_pow10_recipmul320_fixedk.go; D48GoWorkOrder.md G-7, Phase 5 option B).
 
-// Fixed-k entry points for d48_finalize_320's common drops: a 95-96-digit
+// Fixed-k entry points for the common drops of D48's finalize (removed): a 95-96-digit
 // product loses 47 or 48 digits, a 49-digit quotient 1. With k a constant, the
 // table reads, the shift amounts and the limb selection fold at compile time.
 func divPow10_q320res_320_recipmul_48(x u320) quot320Residue { return recipmul320_k48(x) }
@@ -198,7 +198,7 @@ func divPow10_q320res(x u320, k int) quot320Residue {
 func divPow10_checked_q320res(x u320, k int) quot320Residue {
 	verify("", func() bool { return k >= 0 })
 	// The kernel directly, not through divPow10_q320res: one call layer fewer
-	// on the FMA alignment path (D48GoWorkOrder.md Phase 5, option A).
+	// on D48's FMA alignment path (D48GoWorkOrder.md Phase 5, option A).
 	if k == 0 {
 		return quot320Residue{x.dw0, x.dw1, x.dw2, x.dw3, x.dw4, const_RESIDUE_EXACT}
 	}

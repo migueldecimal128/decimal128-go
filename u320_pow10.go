@@ -1,7 +1,7 @@
-// Comparisons against 10^p for the D48 domain: the digit count, and the residue of a
+// Comparisons against 10^p for U320 values: the digit count, and the residue of a
 // remainder against a power of ten or a general divisor. Every power of ten is read at
 // its own width from regions A/B (10^0..10^77) or region C (10^78..10^96); none is
-// built as a five-limb value.
+// built as a five-limb value. Nothing in the library uses them now.
 
 package decimal128
 
@@ -60,7 +60,7 @@ func residueFromRemainderPow10_320(rem u320, p int) residue {
 }
 
 // Residue of `rem` against a general divisor, 0 <= rem < divisor <= 10^96 (so
-// 2*rem < 2^320): the D48 divide's remainder.
+// 2*rem < 2^320), such as a 320/160 divide's remainder.
 func residueFromRemainderDivisor_320(rem, divisor u320) residue {
 	verify("rem >= divisor", func() bool { return lt_320(rem, divisor) })
 	if rem.isZero() {

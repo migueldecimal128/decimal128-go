@@ -13,7 +13,8 @@ import (
 // C benchmark/transc, Rust benches/transc.rs): exp, exp10, ln, log10, pow,
 // pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and lnp1 / log2p1 /
 // log10p1 / expm1 / exp10m1 (LogP1ExpM1WorkOrder.md), each over its 64-input pool from the shared
-// resources/d48/bench_pool.txt, ties-to-even through the wrapper's flag-free
+// transcendental benchmark pools (resources/d48/bench_pool.txt, named for the D48 work that
+// created them), ties-to-even through the wrapper's flag-free
 // methods. Each iteration is one call; the pool is cycled in file order
 // (realistic branch history), so ns/op is the mean over the pool.
 //

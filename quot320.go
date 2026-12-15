@@ -1,12 +1,12 @@
-// The 320-bit quotient aggregates of the D48 domain, stored as dword limbs
+// The 320-bit quotient aggregates of the U320 helpers, stored as dword limbs
 // (PrimitiveLayer.md D23) and returned by value (CrossPlatformArchitecture.md Section
 // 5). Quot320Residue: a 320-bit quotient with the residue of the discarded digits, for
 // the divPow10_q320res_* family. Quot320Rem160: the quotient and remainder (below the
-// <= 160-bit divisor) of divRem_320_160_mg.
+// <= 160-bit divisor) of divRem_320_160_mg. Nothing in the library uses them now.
 
 package decimal128
 
-// quot320Residue is the D48 divPow10 result: a 320-bit quotient with the
+// quot320Residue is the 320-bit divPow10 result: a 320-bit quotient with the
 // residue of the discarded digits (divPow10_q320res_*; Swift Quot320.swift).
 type quot320Residue struct {
 	quotDw0 int64

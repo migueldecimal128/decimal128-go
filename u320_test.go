@@ -1,8 +1,8 @@
 package decimal128
 
-// D48 primitives (D48GoWorkOrder.md Phase 1, G-11; Swift TestU320.swift) against
-// math/big: u192/u320 arithmetic, the width-aware power-of-ten helpers for every
-// k = 0..96 (including each width-class boundary 19/20, 38/39, 57/58, 77/78),
+// The U320 primitives, written for D48 (D48GoWorkOrder.md Phase 1, G-11; Swift
+// TestU320.swift), against math/big: u192/u320 arithmetic, the width-aware
+// power-of-ten helpers for every k = 0..96 (including each width-class boundary 19/20, 38/39, 57/58, 77/78),
 // the recipmul divPow10-320 kernel and its fixed-k entries, the 320÷160 MG
 // divide (with the crafted add-back / all-ones-limb cases) and isqrt_320.
 //

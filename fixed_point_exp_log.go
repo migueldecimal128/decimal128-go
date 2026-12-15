@@ -247,11 +247,11 @@ func expCore(o *[5]uint64, neg bool) (y fixedPoint192, kOut int, ok bool) {
 	return y, int(k), true
 }
 
-// expFixed (C's expFixed) returns the same times 10^n or, when less1, minus 1, as its
-// 34 digits z * 10^e10 and whether the fraction after z is above a half; the error is
-// below 2^-window of a unit, and with less1 the result is above 10^33. ok is false when
-// that does not decide the rounding, or near the ends of the range.
-func expFixed(o *[5]uint64, neg bool, n int, less1 bool, window int) (z unsignedInt128, aboveHalf bool, e10 int, ok bool) {
+// expFixed (C's expFixed) returns the same times 10^n, as its 34 digits z * 10^e10 and
+// whether the fraction after z is above a half; the error is below 2^-window of a unit.
+// ok is false when that does not decide the rounding, or near the ends of the range.
+// (decimal128-c-libbid's expm1 also subtracts 1 here; nothing in this library does.)
+func expFixed(o *[5]uint64, neg bool, n int, window int) (z unsignedInt128, aboveHalf bool, e10 int, ok bool) {
 	y, k, ok := expCore(o, neg)
 	if !ok {
 		return z, false, 0, false
@@ -261,28 +261,6 @@ func expFixed(o *[5]uint64, neg bool, n int, less1 bool, window int) (z unsigned
 	wordsMultiply(w[:], y[:], ten[:])
 	z = unsignedInt128{lo: w[2]>>60 | w[3]<<4, hi: w[3]>>60 | w[4]<<4}
 	fr := unsignedInt128{lo: w[1]<<4 | w[0]>>60, hi: w[2]<<4 | w[1]>>60}
-	if less1 {
-		var one unsignedInt128 // in the last of 128 fraction bits
-		if k == 33 {
-			z = subtractUnsigned128(z, unsignedInt128{lo: 1})
-		} else if k-33 >= 1 && k-33 <= 38 {
-			// ~0 / 10^(k-33); k is above 33 here (C leaves k < 33 undefined)
-			allOnes := [2]uint64{^uint64(0), ^uint64(0)}
-			tenPower := powerOfTen128(k - 33)
-			divisor := [2]uint64{tenPower.lo, tenPower.hi}
-			divisorWords := 2
-			if tenPower.hi == 0 {
-				divisorWords = 1
-			}
-			var quotient [4]uint64
-			divideWordStrings(quotient[:], allOnes[:], divisor[:divisorWords])
-			one = unsignedInt128{lo: quotient[0], hi: quotient[1]}
-		}
-		if isBelow128(fr, one) {
-			z = subtractUnsigned128(z, unsignedInt128{lo: 1})
-		}
-		fr = subtractUnsigned128(fr, one)
-	}
 	gap, half := powerOfTwo128(128-window), powerOfTwo128(127)
 	twoGap := add128Wrapping(gap, gap)
 	if isBelow128(add128Wrapping(fr, gap), twoGap) ||

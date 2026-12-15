@@ -1,4 +1,5 @@
-// 320/160 division for the D48 divide and isqrt. Schoolbook over 64-bit limbs in the
+// 320/160 division, written for D48's divide and isqrt; isqrt_320 uses it, and nothing
+// else in the library does now. Schoolbook over 64-bit limbs in the
 // shape of GMP's mpn_sbpi1_div_qr: normalize, then per quotient limb one
 // Moller-Granlund DIV3BY2 estimate on the top three remainder limbs (ReciprocalDivMG),
 // a multiply-subtract of the divisor's remaining low limb, and at most one add-back. A

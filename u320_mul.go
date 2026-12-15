@@ -1,7 +1,7 @@
-// U320 multiplies for the D48 domain. In every port but Zig, each product is written
-// out as 64x64 -> 128 limb products in comba (column) order into an accumulator wide
-// enough that a column sum never loses a carry -- the shape of mul512_256x256
-// (DivPow10RecipMul256).
+// U320 multiplies, written for D48 (nothing in the library uses them now). In every
+// port but Zig, each product is written out as 64x64 -> 128 limb products in comba
+// (column) order into an accumulator wide enough that a column sum never loses a
+// carry -- the shape of mul512_256x256 (DivPow10RecipMul256).
 //
 // In Go: the products are bits.Mul64, into the three-word column accumulator of
 // macCol512 (div_pow10_recipmul256.go).
@@ -10,7 +10,7 @@ package decimal128
 
 import "math/bits"
 
-// x * y for two D48 coefficients (each < 2^160, so the product is < 2^320):
+// x * y for two 48-digit coefficients (each < 2^160, so the product is < 2^320):
 // the 3x3 comba, nine limb products.
 func mul_320_192x192(x, y u192) u320 {
 	a0, a1, a2 := uint64(x.dw0), uint64(x.dw1), uint64(x.dw2)
@@ -115,7 +115,7 @@ func mulWide_640_320x320(x, y u320) (lo, hi u320) {
 // 10^k is read at its own width, never built as a five-limb value: 1 limb for
 // k <= 19 (10^19 < 2^64), 2 for k <= 38 (region A), 3 for k <= 57 (10^57 <
 // 2^192; region B's top dword is zero), 4 for k <= 77 (region B), 5 for
-// 78..96 (region C). Only x's nonzero limbs take part, so a three-limb D48
+// 78..96 (region C). Only x's nonzero limbs take part, so a three-limb
 // coefficient times 10^k (k <= 19) costs three limb products, not fifteen.
 // Region B's zero low dword for k >= 64 is part of the value (2^64 divides
 // 10^k), not padding, and is not special-cased.
@@ -124,7 +124,7 @@ func mulPow10_320(x u320, k int) u320 {
 	if k == 0 {
 		return x
 	}
-	// A three-limb x (every D48 coefficient) times a three-limb 10^k (k <= 57):
+	// A three-limb x (every 48-digit coefficient) times a three-limb 10^k (k <= 57):
 	// the straight-line 3x3 product (D48GoWorkOrder.md Phase 5, option A; Go
 	// won't inline the mulTrunc_320 loop).
 	if ((x.dw3 | x.dw4) == 0) && (k <= 57) {

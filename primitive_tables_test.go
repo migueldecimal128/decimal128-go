@@ -28,7 +28,7 @@ func TestPrimitiveTablesPow10_256_entriesMatch(t *testing.T) {
 }
 
 func TestPrimitiveTablesPow10_320_entriesMatch(t *testing.T) {
-	// Region C (D48): 10^78..10^96, indexed by i = p - 78.
+	// Region C: 10^78..10^96, indexed by i = p - 78.
 	for p := 78; p <= 96; p++ {
 		i := p - 78
 		v := big256(pow10_320_dw0(i), pow10_320_dw1(i), pow10_320_dw2(i), pow10_320_dw3(i))
