@@ -19,7 +19,7 @@ import (
 	"testing"
 )
 
-// digestRng is SplitMix64, as in the u320 test and digests.md.
+// digestRng is SplitMix64, as in digests.md.
 type digestRng struct {
 	state uint64
 }

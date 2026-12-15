@@ -1,6 +1,6 @@
-// Exact integer floor square root over U256, for the D128 squareRoot (U320Sqrt, written
-// for D48's sqrt, has its own). It scales the coefficient into a 75-76 digit integer R whose
-// exact floor root is 38 digits, then rounds from the exact remainder.
+// Exact integer floor square root over U256, for the D128 squareRoot. It scales the
+// coefficient into a 75-76 digit integer R whose exact floor root is 38 digits, then
+// rounds from the exact remainder.
 
 package decimal128
 
