@@ -118,3 +118,27 @@ func u64StripAllTrailingZeroDigits(c0 uint64) (uint64, int) {
 	}
 	return c, count
 }
+
+// d128_hash64 is an unseeded 64-bit hash of `x`: equal hashes when
+// `d128_isEqual(x, y)`, and one hash for every NaN. It is a fixed function of
+// the value (the same in every process): the four fields of `d128_hashKey(x)`
+// mixed by the murmur3 64-bit finalizer, the same function as decimal128-c's
+// `d128_hash64`. WriteHash feeds the key to a seeded maphash.Hash instead; this
+// is for a hash that must not change between runs.
+func d128_hash64(x d128) uint64 {
+	k := d128_hashKey(x)
+	expTag := uint64(uint32(k.exp))<<32 | uint64(uint32(k.tag))
+	h := fmix64(uint64(k.coeffDw0))
+	h = fmix64(h ^ uint64(k.coeffDw1))
+	return fmix64(h ^ expTag)
+}
+
+// fmix64 is the murmur3 64-bit finalizer: every input bit affects every output bit.
+func fmix64(h uint64) uint64 {
+	h ^= h >> 33
+	h *= 0xFF51AFD7ED558CCD
+	h ^= h >> 33
+	h *= 0xC4CEB9FE1A85EC53
+	h ^= h >> 33
+	return h
+}

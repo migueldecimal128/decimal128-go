@@ -121,3 +121,63 @@ func TestHashHashDistinguishesSignAndExponent(t *testing.T) {
 		}
 	}
 }
+
+// d128_hash64 is unseeded: a fixed function of the value, the same in every
+// process and build. These pinned values (decimal128-c's test_hash) catch a change
+// to the mixing.
+func TestHashHash64IsFixed(t *testing.T) {
+	pins := []struct {
+		text string
+		hash uint64
+	}{
+		{"1", 0x5AB63AD545355D6A},
+		{"-1", 0x65C14DD919AD0E1F},
+		{"0", 0x0000000000000000},
+		{"Inf", 0x3ABF2A20650683E7},
+		{"NaN", 0x47900468A8F01875},
+		{"9999999999999999999999999999999999E-6176", 0x6207159FCDB51949},
+	}
+	for _, p := range pins {
+		x, _ := d128_parse(p.text)
+		if got := d128_hash64(x); got != p.hash {
+			t.Errorf("hash64(%s) = %#016x, want %#016x", p.text, got, p.hash)
+		}
+	}
+}
+
+// d128_hash64 agrees with ==: cohort members, both zeros and every NaN hash
+// alike; a few values that differ hash apart.
+func TestHashHash64EqualValuesHashEqual(t *testing.T) {
+	h := func(s string) uint64 {
+		x, ok := d128_parse(s)
+		if !ok {
+			t.Fatalf("parse %s", s)
+		}
+		return d128_hash64(x)
+	}
+	groups := [][]string{
+		{"1", "1.00", "100E-2"},
+		{"0", "-0", "0E+10"},
+		{"NaN", "-NaN", "sNaN", "NaN123"},
+		{"5E6144", "50E6143", "5000000000000000000000000000000000E6111"},
+	}
+	for _, g := range groups {
+		h0 := h(g[0])
+		for _, s := range g[1:] {
+			if h(s) != h0 {
+				t.Errorf("hash64(%s) != hash64(%s)", s, g[0])
+			}
+		}
+	}
+	pairs := [][2]string{
+		{"1", "-1"},
+		{"1", "10"},
+		{"Inf", "-Inf"},
+		{"0", "1E-6176"},
+	}
+	for _, p := range pairs {
+		if h(p[0]) == h(p[1]) {
+			t.Errorf("%s and %s hash alike", p[0], p[1])
+		}
+	}
+}
