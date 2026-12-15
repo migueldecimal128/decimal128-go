@@ -8,6 +8,8 @@
 
 package decimal128
 
+import "math/bits"
+
 // --- tri-state cores ---
 
 // IEEE 754 quiet compare core. NaN operands yield `.unordered`.
@@ -35,15 +37,116 @@ func comparePartialSignaling754(x, y d128) comparison754 {
 	return compareNonFinite(x, y)
 }
 
+// --- one-word operands ---
+
+// Whether x and y are both finite with one-word coefficients: their high words hold
+// only the exponent and the sign. An infinity or a NaN has bits set there.
+func bothOneWord(x, y d128) bool {
+	return ((x.ubdHi64 | y.ubdHi64) & ((1 << 49) - 1)) == 0
+}
+
+// Whether x and y have equal high words that hold no coefficient bits (the test of
+// d128_add_tte's inline entry): finite, one-word, the same sign and exponent.
+func sameHighWordOneWord(x, y d128) bool {
+	return ((x.ubdHi64 ^ y.ubdHi64) | (x.ubdHi64 << 15)) == 0
+}
+
+// The comparison code for x and y whose high words are equal and hold no coefficient
+// bits: the same sign and exponent, one-word coefficients. The coefficients compare
+// as they are, reversed for a negative sign (two zeros of one sign are equal).
+func compareSameHighWord(x, y d128) comparison754 {
+	_, below := bits.Sub64(uint64(x.ubdLo64), uint64(y.ubdLo64), 0)
+	_, above := bits.Sub64(uint64(y.ubdLo64), uint64(x.ubdLo64), 0)
+	negative := int(x.ubdHi64>>49) & 1
+	order := int(above) - int(below)
+	return const_CMP754_EQ + (order ^ -negative) + negative
+}
+
+// comparePartial754Slow is the compare past the inline test, for the quiet core or,
+// with signaling set, the signaling one (a finite one-word pair signals nothing).
+// For one-word operands a zero or differing signs decide at once; otherwise the
+// coefficient of the operand with the larger exponent is scaled by 10^gap, gap
+// capped at 19 (a larger gap with a nonzero coefficient decides by itself), and
+// compared with the other after one 64-by-64-bit multiply, the result chosen without
+// branches (go-decimal's ubdCmpWord). Everything else takes the general core.
+//
+// Go cannot force code inline, and the word path is far over the inliner's budget,
+// so it is written out here rather than called, and one function serves both cores:
+// a one-word compare that fails the inline test makes this one call. Out of line,
+// like d128_add_slow_tte.
+//
+//go:noinline
+func comparePartial754Slow(x, y d128, signaling bool) comparison754 {
+	if sameHighWordOneWord(x, y) {
+		return compareSameHighWord(x, y)
+	}
+	if bothOneWord(x, y) {
+		xNegative := int(x.ubdHi64>>49) & 1
+		yNegative := int(y.ubdHi64>>49) & 1
+		if x.ubdLo64 == 0 || y.ubdLo64 == 0 || xNegative != yNegative {
+			// A zero or the signs decide: x's signed sense, -1, 0 or 1, against y's.
+			xSense, ySense := 0, 0
+			if x.ubdLo64 != 0 {
+				xSense = 1 - 2*xNegative
+			}
+			if y.ubdLo64 != 0 {
+				ySense = 1 - 2*yNegative
+			}
+			return const_CMP754_EQ + signBitOf(xSense > ySense) - signBitOf(xSense < ySense)
+		}
+		// Both nonzero, one sign.
+		xCoefficient := uint64(x.ubdLo64)
+		yCoefficient := uint64(y.ubdLo64)
+		gap := int(x.ubdHi64>>50) - int(y.ubdHi64>>50)
+		swapped := gap >> 63 // all ones if x has the smaller exponent, and y is scaled
+		difference := (xCoefficient ^ yCoefficient) & uint64(swapped)
+		scaled := xCoefficient ^ difference
+		other := yCoefficient ^ difference
+		gapMagnitude := (gap ^ swapped) - swapped
+		over := gapMagnitude - 19
+		capped := 19 + (over & (over >> 63)) // min(gapMagnitude, 19), without a branch
+		// No bounds check: the index is masked, and a no-op mask for a gap of at most 19.
+		high, low := bits.Mul64(scaled, uint64(const_POW10[(capped<<1)&const_POW10_BCE]))
+		// A gap above 19 with a nonzero scaled coefficient: the scaled one is larger.
+		far := (uint64(-over) >> 63) & ((scaled | -scaled) >> 63)
+		_, below := bits.Sub64(low, other, 0)
+		_, above := bits.Sub64(other, low, 0)
+		beyond := ((high | -high) >> 63) | far
+		order := int(above|beyond) - int(below&^beyond)
+		order = (order ^ swapped) - swapped      // reversed if the operands were swapped
+		order = (order ^ -xNegative) + xNegative // reversed for negative operands
+		return const_CMP754_EQ + order
+	}
+	if signaling {
+		return comparePartialSignaling754(x, y)
+	}
+	return comparePartialQuiet754(x, y)
+}
+
+// The quiet core for the entries without a context: only the same sign and exponent
+// with one-word coefficients is decided before the call, the rest past it. The test
+// and the call do not both fit Go's inlining budget, so the test is the slow
+// function's first (see comparePartial754Slow) and this wrapper is the call.
+func comparePartialQuiet754WithWordPath(x, y d128) comparison754 {
+	return comparePartial754Slow(x, y, false)
+}
+
+// The signaling core for the entries without a context, as the quiet one.
+func comparePartialSignaling754WithWordPath(x, y d128) comparison754 {
+	return comparePartial754Slow(x, y, true)
+}
+
 // --- Int boundary (quiet) ---
 
 // IEEE 754 quiet compare. Returns a `CMP754_*` code; NaN operands yield
 // `CMP754_UNORDERED`.
-func d128_comparePartial(x, y d128) int { return comparePartialQuiet754(x, y) }
+func d128_comparePartial(x, y d128) int { return comparePartialQuiet754WithWordPath(x, y) }
 
 // IEEE 754 signaling compare. As `d128_comparePartial`, but signals invalid on any
 // NaN. Returns a `CMP754_*` code.
-func d128_comparePartialSignaling(x, y d128) int { return comparePartialSignaling754(x, y) }
+func d128_comparePartialSignaling(x, y d128) int {
+	return comparePartialSignaling754WithWordPath(x, y)
+}
 
 // Magnitude compare of two finite-nonzero values: -1 / 0 / +1. Shared with the
 // add and subtract cores.
@@ -100,84 +203,98 @@ func eExpFnz(qExp, digitLen int) int {
 }
 
 // --- quiet Boolean predicates (11) ---
+//
+// The predicates true on two codes test a range of codes, not two equalities: one
+// comparison fewer keeps them, and Decimal128's methods over them, inside Go's
+// inlining budget.
 
-func d128_isEqual(x, y d128) bool    { return comparePartialQuiet754(x, y) == const_CMP754_EQ }
-func d128_isNotEqual(x, y d128) bool { return comparePartialQuiet754(x, y) != const_CMP754_EQ }
-func d128_isLess(x, y d128) bool     { return comparePartialQuiet754(x, y) == const_CMP754_LT }
+func d128_isEqual(x, y d128) bool { return comparePartialQuiet754WithWordPath(x, y) == const_CMP754_EQ }
+func d128_isNotEqual(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) != const_CMP754_EQ
+}
+func d128_isLess(x, y d128) bool { return comparePartialQuiet754WithWordPath(x, y) == const_CMP754_LT }
 
 func d128_isLessEqual(x, y d128) bool {
-	r := comparePartialQuiet754(x, y)
-	return r == const_CMP754_LT || r == const_CMP754_EQ
+	return comparePartialQuiet754WithWordPath(x, y) <= const_CMP754_EQ // LT or EQ
 }
-func d128_isGreater(x, y d128) bool { return comparePartialQuiet754(x, y) == const_CMP754_GT }
+func d128_isGreater(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) == const_CMP754_GT
+}
 
 func d128_isGreaterEqual(x, y d128) bool {
-	r := comparePartialQuiet754(x, y)
-	return r == const_CMP754_GT || r == const_CMP754_EQ
+	return uint(comparePartialQuiet754WithWordPath(x, y)-const_CMP754_EQ) <= 1 // EQ or GT
 }
-func d128_isUnordered(x, y d128) bool { return comparePartialQuiet754(x, y) == const_CMP754_UNORDERED }
-func d128_isOrdered(x, y d128) bool   { return comparePartialQuiet754(x, y) != const_CMP754_UNORDERED }
+func d128_isUnordered(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) == const_CMP754_UNORDERED
+}
+func d128_isOrdered(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) != const_CMP754_UNORDERED
+}
 
 // `not(x > y)` -- true when `x <= y` or unordered. Distinct from
 // `isLessEqual` because NaN cases differ: this returns true on
 // unordered, the other false.
-func d128_isNotGreater(x, y d128) bool { return comparePartialQuiet754(x, y) != const_CMP754_GT }
+func d128_isNotGreater(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) != const_CMP754_GT
+}
 
 // `not(x < y)` -- true when `x >= y` or unordered.
-func d128_isNotLess(x, y d128) bool { return comparePartialQuiet754(x, y) != const_CMP754_LT }
+func d128_isNotLess(x, y d128) bool {
+	return comparePartialQuiet754WithWordPath(x, y) != const_CMP754_LT
+}
 
 // True when `x > y` or unordered.
 func d128_isGreaterUnordered(x, y d128) bool {
-	r := comparePartialQuiet754(x, y)
-	return r == const_CMP754_GT || r == const_CMP754_UNORDERED
+	return comparePartialQuiet754WithWordPath(x, y) >= const_CMP754_GT // GT or UNORDERED
 }
 
 // True when `x < y` or unordered.
 func d128_isLessUnordered(x, y d128) bool {
-	r := comparePartialQuiet754(x, y)
-	return r == const_CMP754_LT || r == const_CMP754_UNORDERED
+	return uint(comparePartialQuiet754WithWordPath(x, y)-const_CMP754_EQ) > 1 // LT or UNORDERED
 }
 
 // --- signaling Boolean predicates (11) — quiet-path no-op, same values ---
 
 func d128_isEqualSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) == const_CMP754_EQ
+	return comparePartialSignaling754WithWordPath(x, y) == const_CMP754_EQ
 }
 func d128_isNotEqualSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) != const_CMP754_EQ
+	return comparePartialSignaling754WithWordPath(x, y) != const_CMP754_EQ
 }
-func d128_isLessSignaling(x, y d128) bool { return comparePartialSignaling754(x, y) == const_CMP754_LT }
+func d128_isLessSignaling(x, y d128) bool {
+	return comparePartialSignaling754WithWordPath(x, y) == const_CMP754_LT
+}
 
 func d128_isLessEqualSignaling(x, y d128) bool {
-	r := comparePartialSignaling754(x, y)
+	r := comparePartialSignaling754WithWordPath(x, y)
 	return r == const_CMP754_LT || r == const_CMP754_EQ
 }
 func d128_isGreaterSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) == const_CMP754_GT
+	return comparePartialSignaling754WithWordPath(x, y) == const_CMP754_GT
 }
 
 func d128_isGreaterEqualSignaling(x, y d128) bool {
-	r := comparePartialSignaling754(x, y)
+	r := comparePartialSignaling754WithWordPath(x, y)
 	return r == const_CMP754_GT || r == const_CMP754_EQ
 }
 func d128_isUnorderedSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) == const_CMP754_UNORDERED
+	return comparePartialSignaling754WithWordPath(x, y) == const_CMP754_UNORDERED
 }
 func d128_isOrderedSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) != const_CMP754_UNORDERED
+	return comparePartialSignaling754WithWordPath(x, y) != const_CMP754_UNORDERED
 }
 func d128_isNotGreaterSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) != const_CMP754_GT
+	return comparePartialSignaling754WithWordPath(x, y) != const_CMP754_GT
 }
 func d128_isNotLessSignaling(x, y d128) bool {
-	return comparePartialSignaling754(x, y) != const_CMP754_LT
+	return comparePartialSignaling754WithWordPath(x, y) != const_CMP754_LT
 }
 func d128_isGreaterUnorderedSignaling(x, y d128) bool {
-	r := comparePartialSignaling754(x, y)
+	r := comparePartialSignaling754WithWordPath(x, y)
 	return r == const_CMP754_GT || r == const_CMP754_UNORDERED
 }
 func d128_isLessUnorderedSignaling(x, y d128) bool {
-	r := comparePartialSignaling754(x, y)
+	r := comparePartialSignaling754WithWordPath(x, y)
 	return r == const_CMP754_LT || r == const_CMP754_UNORDERED
 }
 
