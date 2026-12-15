@@ -311,6 +311,12 @@ func d128_add_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128 {
 		sum := add_128_128x128(x.ubdLo64, x.ubdHi64, y.ubdLo64, 0)
 		return d128{ubdLo64: sum.dw0, ubdHi64: sum.dw1}
 	}
+	if rounding == const_ROUND_TIES_TO_EVEN && ctxnull == nil {
+		// A caller whose rounding direction is a variable: ties to even without a
+		// context takes d128_add_tte's word paths. Go's d128_add_tte is one frame
+		// with no separate slow part, so its inline test (the one above) runs again.
+		return d128_add_tte(x, y)
+	}
 	if rounding == const_ROUND_05_UP {
 		// Checked here, not in the slow entry, so that entry stays as it was.
 		return d128_add05Up_ctxnull(x, y, ctxnull)

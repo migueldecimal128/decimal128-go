@@ -303,6 +303,12 @@ func d128_subtract_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128
 			return d128{ubdLo64: (diff.dw0 ^ borrowMask) - borrowMask, ubdHi64: x.ubdHi64 ^ (borrowMask & (1 << 49))}
 		}
 	}
+	if rounding == const_ROUND_TIES_TO_EVEN && ctxnull == nil {
+		// A caller whose rounding direction is a variable: ties to even without a
+		// context takes d128_subtract_tte. Its inline test (one exponent, opposite
+		// signs) is not the one above, and its word paths assume that test missed.
+		return d128_subtract_tte(x, y)
+	}
 	if rounding == const_ROUND_05_UP {
 		// Checked here, not in the slow entry, so that entry stays as it was.
 		return d128_subtract05Up_ctxnull(x, y, ctxnull)

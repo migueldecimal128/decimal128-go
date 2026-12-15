@@ -333,7 +333,15 @@ func digitLen_word(c uint64) int {
 	_, b := bits.Sub64(c, uint64(pow10_128_dw0(t)), 0)
 	return t + 1 - int(b)
 }
-func d128_divide_rnd(x, y d128, rnd round) d128 { return d128_divide_rnd_ctxnull(x, y, rnd, nil) }
+
+// d128_divide_rnd is for a caller whose rounding direction is a variable: ties to
+// even takes d128_divide_tte's word paths, every other direction the general body.
+func d128_divide_rnd(x, y d128, rnd round) d128 {
+	if rnd == const_ROUND_TIES_TO_EVEN {
+		return d128_divide_tte(x, y)
+	}
+	return d128_divide_rnd_ctxnull(x, y, rnd, nil)
+}
 func d128_divide_ctx(x, y d128, ctx *context) d128 {
 	return d128_divide_rnd_ctxnull(x, y, ctx.round, ctx)
 }

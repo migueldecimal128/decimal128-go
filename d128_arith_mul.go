@@ -175,6 +175,12 @@ func d128_multiply_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128
 			return d128Pack(prodSignFlag, prodQExp, prod.dw0, prod.dw1)
 		}
 	}
+	if rounding == const_ROUND_TIES_TO_EVEN && ctxnull == nil {
+		// A caller whose rounding direction is a variable: ties to even without a
+		// context takes d128_multiply_tte's wide product. Go's d128_multiply_tte is
+		// one frame with no separate slow part, so its compact product runs again.
+		return d128_multiply_tte(x, y)
+	}
 	if rounding == const_ROUND_05_UP {
 		// Checked here, not in the slow entry, so that entry stays as it was.
 		return d128_multiply05Up_ctxnull(x, y, ctxnull)
