@@ -57,6 +57,14 @@ func d128_add_tte(x, y d128) d128 {
 		if xh < yh {
 			al, ah, bl, bh = bl, bh, al, ah
 		}
+		// A zero a with b not zero: the exact sum is b as it is, whose exponent
+		// is the smaller, the preferred one (a zero line plus an amount, as in
+		// the tax application). Tested here, where only the gap path pays for
+		// it. Two zeros go on below: the difference gives +0 for opposite signs,
+		// and the sum keeps a shared sign.
+		if al == 0 && bl != 0 {
+			return d128{ubdLo64: int64(bl), ubdHi64: bh}
+		}
 		if gap := uint64(ah>>50 - bh>>50); gap <= 19 {
 			hi, lo := bits.Mul64(al, uint64(pow10_128_dw0(int(gap))))
 			sign := ah & (1 << 49)
