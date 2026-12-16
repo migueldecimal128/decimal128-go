@@ -195,7 +195,15 @@ func d128_quantize_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128
 			return d128Pack(sign, qTarget, int64(lo), int64(hi))
 		}
 	}
-	return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull)
+	// d128_quantize_slow_rnd_ctxnull's body, written out: Go has no forced
+	// inlining, and the entry is not inlined in the caller as decimal128-c's is,
+	// so calling it would put a call between the entry and the coarser path.
+	if rounding != const_ROUND_05_UP && d128_isFinite(x) && d128_isFinite(y) {
+		if d := -delta; uint(d-1) < 34 {
+			return quantizeCoarser_ctxnull(x, qTarget, d, rounding, ctxnull)
+		}
+	}
+	return d128_quantize_general_ctxnull(x, y, rounding, ctxnull)
 }
 
 // The out-of-line rest of quantize: both operands finite and y's exponent 1 to
