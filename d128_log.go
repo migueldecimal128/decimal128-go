@@ -8,19 +8,19 @@ package decimal128
 
 // --- ln ladder ---
 
-func d128_ln_tte(x d128) d128            { return d128_ln_rnd_ctxnull(x, const_ROUND_TIES_TO_EVEN, nil) }
-func d128_ln_rnd(x d128, rnd round) d128 { return d128_ln_rnd_ctxnull(x, rnd, nil) }
-func d128_ln_ctx(x d128, ctx *context) d128 {
-	return d128_ln_rnd_ctxnull(x, ctx.round, ctx)
+func d128_log_tte(x d128) d128            { return d128_log_rnd_ctxnull(x, const_ROUND_TIES_TO_EVEN, nil) }
+func d128_log_rnd(x d128, rnd round) d128 { return d128_log_rnd_ctxnull(x, rnd, nil) }
+func d128_log_ctx(x d128, ctx *context) d128 {
+	return d128_log_rnd_ctxnull(x, ctx.round, ctx)
 }
 
 // IEEE 754-2019 Section 9.2 log(x), the natural logarithm: correctly rounded in
 // every rounding direction.
-func d128_ln_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
+func d128_log_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
-		t := d128_ln_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
+		t := d128_log_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
 	return logDispatch(x, const_FIXED_POINT_BASE_E, rounding, ctxnull)

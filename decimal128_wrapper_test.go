@@ -196,7 +196,7 @@ func TestDecimal128WrapperSquareRootAndFma(t *testing.T) {
 
 func TestDecimal128WrapperTranscendentals(t *testing.T) {
 	if !FromInt64(0).Exp().Equal(FromInt64(1)) || !FromInt64(2).Exp10().Equal(FromInt64(100)) ||
-		!FromInt64(1).Ln().Equal(FromInt64(0)) || !MustParse("1000").Log10().Equal(FromInt64(3)) {
+		!FromInt64(1).Log().Equal(FromInt64(0)) || !MustParse("1000").Log10().Equal(FromInt64(3)) {
 		t.Error("transcendentals")
 	}
 }

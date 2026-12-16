@@ -144,7 +144,7 @@ Symbol/file names are **identical to Swift** (cross-port grep parity, §2.5.3 / 
   header-gap reorder needed — §4.8 applies only to JVM ports).
 - **Core operators**, each in `_tte` / `_rnd` / `_ctx` forms where applicable:
   add, subtract, multiply, square, divide, divideInteger, remainderNear, remainderTrunc,
-  fma, sqrt, compare, compareSignaling; exp, exp10, ln, log10, pow, pown, rootn, compound;
+  fma, sqrt, compare, compareSignaling; exp, exp10, log, log10, pow, pown, rootn, compound;
   roundToIntegral (×5 rounding), toInt64 (×5), logB, scaleB, quantize, nextUp/nextDown,
   min/max family (8), stripTrailingZeros, negate/abs/copySign, parse, format, BID & DPD
   encode/decode. D38 extended-precision engine underneath (addsub/div/fma/sqrt/round).
@@ -191,7 +191,7 @@ arm on the native corpus is a compile error, never a silent skip).
   roundToIntegral, scaleB/logB, quantize, min/max, nextUp/nextDown, non-computational.
   Wire each Rosetta arm as it lands. **Gate:** the bulk of dectest + fptest + Intel pass
   (~the 12k+ arithmetic vectors), bitwise value + flags.
-- **Phase 4 — Recommended math (§9).** exp/exp10, ln/log10, pow, pown, rootn, compound
+- **Phase 4 — Recommended math (§9).** exp/exp10, log/log10, pow, pown, rootn, compound
   (+ their constants; D38-domain Padé kernels). The **native** corpus is the sole coverage
   here. **Gate:** native corpus green for the math arms; full engine Rosetta → **52,820 / 0**.
 - **Phase 5 — Wrapper.** Public `Decimal128` + methods, `Context` (modifier-as-receiver),

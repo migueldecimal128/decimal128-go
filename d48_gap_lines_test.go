@@ -53,12 +53,12 @@ func gapLineEvaluate(t *testing.T, op string, mode round, args []string) d128 {
 		return d128_exp_rnd(x, mode)
 	case "d128_exp10_ctx":
 		return d128_exp10_rnd(x, mode)
-	case "d128_ln_ctx":
-		return d128_ln_rnd(x, mode)
+	case "d128_log_ctx":
+		return d128_log_rnd(x, mode)
 	case "d128_log10_ctx":
 		return d128_log10_rnd(x, mode)
-	case "d128_lnp1_ctx":
-		return d128_lnp1_rnd(x, mode)
+	case "d128_logp1_ctx":
+		return d128_logp1_rnd(x, mode)
 	case "d128_log2p1_ctx":
 		return d128_log2p1_rnd(x, mode)
 	case "d128_log10p1_ctx":

@@ -945,25 +945,25 @@ func dispatchWrapper(c *rosettaCase) (outcome, string) {
 		return wrapUnaryCtxRnd(c, (*Context).Exp2, Rounding.Exp2)
 	case "d128_exp10_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Exp10, Rounding.Exp10)
-	case "d128_ln_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).Ln, Rounding.Ln)
+	case "d128_log_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Log, Rounding.Log)
 	case "d128_log2_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Log2, Rounding.Log2)
 	case "d128_log10_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Log10, Rounding.Log10)
-	case "d128_lnp1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).LnP1, Rounding.LnP1)
+	case "d128_logp1_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Logp1, Rounding.Logp1)
 	case "d128_log2p1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).Log2P1, Rounding.Log2P1)
+		return wrapUnaryCtxRnd(c, (*Context).Log2p1, Rounding.Log2p1)
 	case "d128_log10p1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).Log10P1, Rounding.Log10P1)
+		return wrapUnaryCtxRnd(c, (*Context).Log10p1, Rounding.Log10p1)
 	case "d128_expm1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).ExpM1, Rounding.ExpM1)
+		return wrapUnaryCtxRnd(c, (*Context).Expm1, Rounding.Expm1)
 	case "d128_exp2m1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).Exp2M1, Rounding.Exp2M1)
+		return wrapUnaryCtxRnd(c, (*Context).Exp2m1, Rounding.Exp2m1)
 	case "d128_exp10m1_ctx":
-		return wrapUnaryCtxRnd(c, (*Context).Exp10M1, Rounding.Exp10M1)
-	case "d128_rsqrt_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Exp10m1, Rounding.Exp10m1)
+	case "d128_rSqrt_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).RSqrt, Rounding.RSqrt)
 	case "d128_hypot_ctx":
 		return wrapBinaryCtxRnd(c, (*Context).Hypot, Rounding.Hypot)
@@ -972,9 +972,9 @@ func dispatchWrapper(c *rosettaCase) (outcome, string) {
 	case "d128_pow_ctx":
 		return wrapBinaryCtxRnd(c, (*Context).Pow, Rounding.Pow)
 	case "d128_pown_ctx":
-		return wrapIntCtxRnd(c, (*Context).PowInt, Rounding.PowInt)
+		return wrapIntCtxRnd(c, (*Context).Pown, Rounding.Pown)
 	case "d128_rootn_ctx":
-		return wrapIntCtxRnd(c, (*Context).Root, Rounding.Root)
+		return wrapIntCtxRnd(c, (*Context).Rootn, Rounding.Rootn)
 	case "d128_compound_ctx":
 		return wrapIntCtxRnd(c, (*Context).Compound, Rounding.Compound)
 	case "d128_fitsInt64":

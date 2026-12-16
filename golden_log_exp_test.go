@@ -86,7 +86,7 @@ func goldenRun(t *testing.T, op string, f func(d128, *context) d128) {
 	t.Logf("GOLDEN %s: %d/%d mismatched", op, fails, cases)
 }
 
-func TestGoldenLogExpTestLn(t *testing.T)    { goldenRun(t, "bid128_log", d128_ln_ctx) }
+func TestGoldenLogExpTestLn(t *testing.T)    { goldenRun(t, "bid128_log", d128_log_ctx) }
 func TestGoldenLogExpTestLog10(t *testing.T) { goldenRun(t, "bid128_log10", d128_log10_ctx) }
 func TestGoldenLogExpTestExp(t *testing.T)   { goldenRun(t, "bid128_exp", d128_exp_ctx) }
 func TestGoldenLogExpTestExp10(t *testing.T) { goldenRun(t, "bid128_exp10", d128_exp10_ctx) }

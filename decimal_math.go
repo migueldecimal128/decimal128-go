@@ -13,7 +13,7 @@ func (d Decimal128) Sqrt() Decimal128 { return Decimal128{d128_sqrt_tte(d.core)}
 
 // RSqrt returns the reciprocal of the square root (`1/sqrt(d)`), rounded
 // ties-to-even (IEEE 754 `rSqrt`). Correctly rounded in every rounding direction.
-func (d Decimal128) RSqrt() Decimal128 { return Decimal128{d128_rsqrt_tte(d.core)} }
+func (d Decimal128) RSqrt() Decimal128 { return Decimal128{d128_rSqrt_tte(d.core)} }
 
 // Hypot returns `sqrt(d^2 + other^2)` without overflow or underflow in between,
 // rounded ties-to-even (IEEE 754 `hypot`). Correctly rounded in every rounding
@@ -42,9 +42,9 @@ func (d Decimal128) Exp2() Decimal128 { return Decimal128{d128_exp2_tte(d.core)}
 // Correctly rounded in every rounding direction.
 func (d Decimal128) Exp10() Decimal128 { return Decimal128{d128_exp10_tte(d.core)} }
 
-// Ln returns the natural logarithm (`ln x`), rounded ties-to-even. Correctly
+// Log returns the natural logarithm (`ln x`), rounded ties-to-even. Correctly
 // rounded in every rounding direction.
-func (d Decimal128) Ln() Decimal128 { return Decimal128{d128_ln_tte(d.core)} }
+func (d Decimal128) Log() Decimal128 { return Decimal128{d128_log_tte(d.core)} }
 
 // Log2 returns the base-2 logarithm (`log2 x`), rounded ties-to-even.
 // Correctly rounded in every rounding direction.
@@ -54,41 +54,41 @@ func (d Decimal128) Log2() Decimal128 { return Decimal128{d128_log2_tte(d.core)}
 // Correctly rounded in every rounding direction.
 func (d Decimal128) Log10() Decimal128 { return Decimal128{d128_log10_tte(d.core)} }
 
-// LnP1 returns the natural logarithm of one plus this value (`ln(1 + x)`),
-// accurate for x near 0 where computing `Ln` of `1 + x` would lose digits,
+// Logp1 returns the natural logarithm of one plus this value (`ln(1 + x)`),
+// accurate for x near 0 where computing `Log` of `1 + x` would lose digits,
 // rounded ties-to-even (IEEE 754 `logp1`). Correctly rounded in every rounding
 // direction.
-func (d Decimal128) LnP1() Decimal128 { return Decimal128{d128_lnp1_tte(d.core)} }
+func (d Decimal128) Logp1() Decimal128 { return Decimal128{d128_logp1_tte(d.core)} }
 
-// Log2P1 returns the base-2 logarithm of one plus this value (`log2(1 + x)`),
+// Log2p1 returns the base-2 logarithm of one plus this value (`log2(1 + x)`),
 // rounded ties-to-even (IEEE 754 `log2p1`). Correctly rounded in every rounding
 // direction.
-func (d Decimal128) Log2P1() Decimal128 { return Decimal128{d128_log2p1_tte(d.core)} }
+func (d Decimal128) Log2p1() Decimal128 { return Decimal128{d128_log2p1_tte(d.core)} }
 
-// Log10P1 returns the base-10 logarithm of one plus this value (`log10(1 +
+// Log10p1 returns the base-10 logarithm of one plus this value (`log10(1 +
 // x)`), rounded ties-to-even (IEEE 754 `log10p1`). Correctly rounded in every
 // rounding direction.
-func (d Decimal128) Log10P1() Decimal128 { return Decimal128{d128_log10p1_tte(d.core)} }
+func (d Decimal128) Log10p1() Decimal128 { return Decimal128{d128_log10p1_tte(d.core)} }
 
-// ExpM1 returns `e` raised to this value, minus one (`e^x - 1`), accurate for x
+// Expm1 returns `e` raised to this value, minus one (`e^x - 1`), accurate for x
 // near 0 where computing `exp(x) - 1` would cancel, rounded ties-to-even (IEEE
 // 754 `expm1`). Correctly rounded in every rounding direction.
-func (d Decimal128) ExpM1() Decimal128 { return Decimal128{d128_expm1_tte(d.core)} }
+func (d Decimal128) Expm1() Decimal128 { return Decimal128{d128_expm1_tte(d.core)} }
 
-// Exp2M1 returns 2 raised to this value, minus one (`2^x - 1`), rounded
+// Exp2m1 returns 2 raised to this value, minus one (`2^x - 1`), rounded
 // ties-to-even (IEEE 754 `exp2m1`). Correctly rounded in every rounding
 // direction.
-func (d Decimal128) Exp2M1() Decimal128 { return Decimal128{d128_exp2m1_tte(d.core)} }
+func (d Decimal128) Exp2m1() Decimal128 { return Decimal128{d128_exp2m1_tte(d.core)} }
 
-// Exp10M1 returns 10 raised to this value, minus one (`10^x - 1`), rounded
+// Exp10m1 returns 10 raised to this value, minus one (`10^x - 1`), rounded
 // ties-to-even (IEEE 754 `exp10m1`). Correctly rounded in every rounding
 // direction.
-func (d Decimal128) Exp10M1() Decimal128 { return Decimal128{d128_exp10m1_tte(d.core)} }
+func (d Decimal128) Exp10m1() Decimal128 { return Decimal128{d128_exp10m1_tte(d.core)} }
 
-// PowInt returns this value raised to the integer power `n` (`d^n`), rounded
+// Pown returns this value raised to the integer power `n` (`d^n`), rounded
 // ties-to-even (IEEE 754 `pown`). Correctly rounded in every rounding
 // direction.
-func (d Decimal128) PowInt(n int) Decimal128 { return Decimal128{d128_pown_tte(d.core, n)} }
+func (d Decimal128) Pown(n int) Decimal128 { return Decimal128{d128_pown_tte(d.core, n)} }
 
 // Pow returns this value raised to the decimal power `exponent` (`d^exponent`),
 // rounded ties-to-even (IEEE 754 `pow`). A negative base with a non-integer
@@ -107,11 +107,11 @@ func (d Decimal128) Powr(exponent Decimal128) Decimal128 {
 	return Decimal128{d128_powr_tte(d.core, exponent.core)}
 }
 
-// Root returns the `n`th root of this value (`d^(1/n)`), rounded ties-to-even
+// Rootn returns the `n`th root of this value (`d^(1/n)`), rounded ties-to-even
 // (IEEE 754 `rootn`). An even-degree root of a negative value yields NaN
 // (`FlagInvalidOperation`); `n` must be non-zero. Correctly rounded in every
 // rounding direction.
-func (d Decimal128) Root(n int) Decimal128 { return Decimal128{d128_rootn_tte(d.core, n)} }
+func (d Decimal128) Rootn(n int) Decimal128 { return Decimal128{d128_rootn_tte(d.core, n)} }
 
 // Compound returns `(1 + d)` raised to the integer power `n` (IEEE 754
 // `compound`), rounded ties-to-even -- the compound growth of a rate `d` over
@@ -152,7 +152,7 @@ func (c *Context) Sqrt(x Decimal128) Decimal128 {
 // RSqrt returns `1/sqrt(x)` (IEEE 754 `rSqrt`), flag-tracked through this
 // context. Correctly rounded in every rounding direction.
 func (c *Context) RSqrt(x Decimal128) Decimal128 {
-	return Decimal128{d128_rsqrt_ctx(x.core, c.core)}
+	return Decimal128{d128_rSqrt_ctx(x.core, c.core)}
 }
 
 // Hypot returns `sqrt(x^2 + y^2)` (IEEE 754 `hypot`), flag-tracked through this
@@ -192,10 +192,10 @@ func (c *Context) Exp10(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10_ctx(x.core, c.core)}
 }
 
-// Ln returns ln x, flag-tracked through this context. Correctly rounded in
+// Log returns ln x, flag-tracked through this context. Correctly rounded in
 // every rounding direction.
-func (c *Context) Ln(x Decimal128) Decimal128 {
-	return Decimal128{d128_ln_ctx(x.core, c.core)}
+func (c *Context) Log(x Decimal128) Decimal128 {
+	return Decimal128{d128_log_ctx(x.core, c.core)}
 }
 
 // Log2 returns `log2 x`, flag-tracked through this context. Correctly rounded
@@ -210,45 +210,45 @@ func (c *Context) Log10(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10_ctx(x.core, c.core)}
 }
 
-// LnP1 returns `ln(1 + x)`, flag-tracked through this context. Correctly
+// Logp1 returns `ln(1 + x)`, flag-tracked through this context. Correctly
 // rounded in every rounding direction.
-func (c *Context) LnP1(x Decimal128) Decimal128 {
-	return Decimal128{d128_lnp1_ctx(x.core, c.core)}
+func (c *Context) Logp1(x Decimal128) Decimal128 {
+	return Decimal128{d128_logp1_ctx(x.core, c.core)}
 }
 
-// Log2P1 returns `log2(1 + x)`, flag-tracked through this context. Correctly
+// Log2p1 returns `log2(1 + x)`, flag-tracked through this context. Correctly
 // rounded in every rounding direction.
-func (c *Context) Log2P1(x Decimal128) Decimal128 {
+func (c *Context) Log2p1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log2p1_ctx(x.core, c.core)}
 }
 
-// Log10P1 returns `log10(1 + x)`, flag-tracked through this context. Correctly
+// Log10p1 returns `log10(1 + x)`, flag-tracked through this context. Correctly
 // rounded in every rounding direction.
-func (c *Context) Log10P1(x Decimal128) Decimal128 {
+func (c *Context) Log10p1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10p1_ctx(x.core, c.core)}
 }
 
-// ExpM1 returns `e^x - 1`, flag-tracked through this context. Correctly rounded
+// Expm1 returns `e^x - 1`, flag-tracked through this context. Correctly rounded
 // in every rounding direction.
-func (c *Context) ExpM1(x Decimal128) Decimal128 {
+func (c *Context) Expm1(x Decimal128) Decimal128 {
 	return Decimal128{d128_expm1_ctx(x.core, c.core)}
 }
 
-// Exp2M1 returns `2^x - 1`, flag-tracked through this context. Correctly
+// Exp2m1 returns `2^x - 1`, flag-tracked through this context. Correctly
 // rounded in every rounding direction.
-func (c *Context) Exp2M1(x Decimal128) Decimal128 {
+func (c *Context) Exp2m1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp2m1_ctx(x.core, c.core)}
 }
 
-// Exp10M1 returns `10^x - 1`, flag-tracked through this context. Correctly
+// Exp10m1 returns `10^x - 1`, flag-tracked through this context. Correctly
 // rounded in every rounding direction.
-func (c *Context) Exp10M1(x Decimal128) Decimal128 {
+func (c *Context) Exp10m1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10m1_ctx(x.core, c.core)}
 }
 
-// PowInt returns `x^n` for an integer power `n` (IEEE 754 `pown`),
+// Pown returns `x^n` for an integer power `n` (IEEE 754 `pown`),
 // flag-tracked. Correctly rounded in every rounding direction.
-func (c *Context) PowInt(x Decimal128, n int) Decimal128 {
+func (c *Context) Pown(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_pown_ctx(x.core, n, c.core)}
 }
 
@@ -264,9 +264,9 @@ func (c *Context) Powr(x, exponent Decimal128) Decimal128 {
 	return Decimal128{d128_powr_ctx(x.core, exponent.core, c.core)}
 }
 
-// Root returns the nth root of x (IEEE 754 rootn), flag-tracked. Correctly
+// Rootn returns the nth root of x (IEEE 754 rootn), flag-tracked. Correctly
 // rounded in every rounding direction.
-func (c *Context) Root(x Decimal128, n int) Decimal128 {
+func (c *Context) Rootn(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_rootn_ctx(x.core, n, c.core)}
 }
 
@@ -314,7 +314,7 @@ func (r Rounding) Sqrt(x Decimal128) Decimal128 {
 // RSqrt returns `1/sqrt(x)` (IEEE 754 `rSqrt`), rounded in this direction.
 // Correctly rounded in every rounding direction.
 func (r Rounding) RSqrt(x Decimal128) Decimal128 {
-	return Decimal128{d128_rsqrt_rnd(x.core, r.core())}
+	return Decimal128{d128_rSqrt_rnd(x.core, r.core())}
 }
 
 // Hypot returns `sqrt(x^2 + y^2)` (IEEE 754 `hypot`), rounded in this direction.
@@ -352,10 +352,10 @@ func (r Rounding) Exp10(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10_rnd(x.core, r.core())}
 }
 
-// Ln returns ln x, rounded in this direction. Correctly rounded in every
+// Log returns ln x, rounded in this direction. Correctly rounded in every
 // rounding direction.
-func (r Rounding) Ln(x Decimal128) Decimal128 {
-	return Decimal128{d128_ln_rnd(x.core, r.core())}
+func (r Rounding) Log(x Decimal128) Decimal128 {
+	return Decimal128{d128_log_rnd(x.core, r.core())}
 }
 
 // Log2 returns `log2 x`, rounded in this direction. Correctly rounded in every
@@ -370,45 +370,45 @@ func (r Rounding) Log10(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10_rnd(x.core, r.core())}
 }
 
-// LnP1 returns `ln(1 + x)`, rounded in this direction. Correctly rounded in
+// Logp1 returns `ln(1 + x)`, rounded in this direction. Correctly rounded in
 // every rounding direction.
-func (r Rounding) LnP1(x Decimal128) Decimal128 {
-	return Decimal128{d128_lnp1_rnd(x.core, r.core())}
+func (r Rounding) Logp1(x Decimal128) Decimal128 {
+	return Decimal128{d128_logp1_rnd(x.core, r.core())}
 }
 
-// Log2P1 returns `log2(1 + x)`, rounded in this direction. Correctly rounded in
+// Log2p1 returns `log2(1 + x)`, rounded in this direction. Correctly rounded in
 // every rounding direction.
-func (r Rounding) Log2P1(x Decimal128) Decimal128 {
+func (r Rounding) Log2p1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log2p1_rnd(x.core, r.core())}
 }
 
-// Log10P1 returns `log10(1 + x)`, rounded in this direction. Correctly rounded
+// Log10p1 returns `log10(1 + x)`, rounded in this direction. Correctly rounded
 // in every rounding direction.
-func (r Rounding) Log10P1(x Decimal128) Decimal128 {
+func (r Rounding) Log10p1(x Decimal128) Decimal128 {
 	return Decimal128{d128_log10p1_rnd(x.core, r.core())}
 }
 
-// ExpM1 returns `e^x - 1`, rounded in this direction. Correctly rounded in
+// Expm1 returns `e^x - 1`, rounded in this direction. Correctly rounded in
 // every rounding direction.
-func (r Rounding) ExpM1(x Decimal128) Decimal128 {
+func (r Rounding) Expm1(x Decimal128) Decimal128 {
 	return Decimal128{d128_expm1_rnd(x.core, r.core())}
 }
 
-// Exp2M1 returns `2^x - 1`, rounded in this direction. Correctly rounded in
+// Exp2m1 returns `2^x - 1`, rounded in this direction. Correctly rounded in
 // every rounding direction.
-func (r Rounding) Exp2M1(x Decimal128) Decimal128 {
+func (r Rounding) Exp2m1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp2m1_rnd(x.core, r.core())}
 }
 
-// Exp10M1 returns `10^x - 1`, rounded in this direction. Correctly rounded in
+// Exp10m1 returns `10^x - 1`, rounded in this direction. Correctly rounded in
 // every rounding direction.
-func (r Rounding) Exp10M1(x Decimal128) Decimal128 {
+func (r Rounding) Exp10m1(x Decimal128) Decimal128 {
 	return Decimal128{d128_exp10m1_rnd(x.core, r.core())}
 }
 
-// PowInt returns `x^n` for an integer power `n` (IEEE 754 `pown`), rounded in
+// Pown returns `x^n` for an integer power `n` (IEEE 754 `pown`), rounded in
 // this direction. Correctly rounded in every rounding direction.
-func (r Rounding) PowInt(x Decimal128, n int) Decimal128 {
+func (r Rounding) Pown(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_pown_rnd(x.core, n, r.core())}
 }
 
@@ -424,9 +424,9 @@ func (r Rounding) Powr(x, exponent Decimal128) Decimal128 {
 	return Decimal128{d128_powr_rnd(x.core, exponent.core, r.core())}
 }
 
-// Root returns the nth root of x (IEEE 754 rootn), rounded in this direction.
+// Rootn returns the nth root of x (IEEE 754 rootn), rounded in this direction.
 // Correctly rounded in every rounding direction.
-func (r Rounding) Root(x Decimal128, n int) Decimal128 {
+func (r Rounding) Rootn(x Decimal128, n int) Decimal128 {
 	return Decimal128{d128_rootn_rnd(x.core, n, r.core())}
 }
 

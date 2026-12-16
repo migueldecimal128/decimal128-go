@@ -126,14 +126,14 @@ func digestCall(op string, rng *digestRng, mode round, ctx *context) d128 {
 	if op == "log2" {
 		return d128_log2_rnd_ctxnull(digestDecimal(rng), mode, ctx)
 	}
-	if op == "rsqrt" {
-		return d128_rsqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx)
+	if op == "rSqrt" {
+		return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx)
 	}
-	if op == "ln" {
-		return d128_ln_rnd_ctxnull(digestDecimal(rng), mode, ctx)
+	if op == "log" {
+		return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx)
 	}
-	if op == "lnp1" {
-		return d128_lnp1_rnd_ctxnull(digestDecimal(rng), mode, ctx)
+	if op == "logp1" {
+		return d128_logp1_rnd_ctxnull(digestDecimal(rng), mode, ctx)
 	}
 	if op == "log10" {
 		return d128_log10_rnd_ctxnull(digestDecimal(rng), mode, ctx)

@@ -11,7 +11,7 @@ a binding over a C library (no cgo) — and is validated continuously against th
 IBM/Cowlishaw and Intel conformance corpora.
 
 - **Correct:** every required IEEE 754 operation (§5) plus the recommended math
-  (§9 — exp, ln, log₁₀, pow, …), correctly rounded, with the five exception flags.
+  (§9 — exp, log, log₁₀, pow, …), correctly rounded, with the five exception flags.
 - **Exact where it matters:** the hot arithmetic paths are **allocation-free**.
 - **Pure Go:** no cgo, no external dependencies; `go vet`-clean and race-tested.
 
@@ -113,11 +113,11 @@ Available bare (ties-to-even) on `Decimal128` and flag-tracked on `Context`:
 ```go
 x.Exp()       // eˣ
 x.Exp10()     // 10ˣ
-x.Ln()        // natural log
+x.Log()       // natural log
 x.Log10()     // base-10 log
 x.Pow(y)      // xʸ  (decimal exponent)
-x.PowInt(n)   // xⁿ  (integer exponent, IEEE pown)
-x.Root(n)     // ⁿ√x (IEEE rootn)
+x.Pown(n)     // xⁿ  (integer exponent, IEEE pown)
+x.Rootn(n)    // ⁿ√x (IEEE rootn)
 x.Compound(n) // (1+x)ⁿ
 ```
 

@@ -1,4 +1,4 @@
-// IEEE 754-2019 Section 9.2 lnp1, log2p1, log10p1, expm1, exp2m1 and exp10m1: ln(1 + x),
+// IEEE 754-2019 Section 9.2 logp1, log2p1, log10p1, expm1, exp2m1 and exp10m1: ln(1 + x),
 // log2(1 + x), log10(1 + x), e^x - 1, 2^x - 1 and 10^x - 1. A finite non-zero x is computed in
 // fixed point first (fixed_point_elementary.go, decimal128-c-libbid's method), which
 // decides nearly every result; the rest are computed in multiple precision to as many
@@ -20,20 +20,20 @@ const (
 	const_LOGP1_BASE_10 = 10
 )
 
-// MARK: - lnp1 / log2p1 / log10p1 ladders
+// MARK: - logp1 / log2p1 / log10p1 ladders
 
-func d128_lnp1_tte(x d128) d128               { return d128_lnp1_rnd_ctxnull(x, const_ROUND_TIES_TO_EVEN, nil) }
-func d128_lnp1_rnd(x d128, rnd round) d128    { return d128_lnp1_rnd_ctxnull(x, rnd, nil) }
-func d128_lnp1_ctx(x d128, ctx *context) d128 { return d128_lnp1_rnd_ctxnull(x, ctx.round, ctx) }
+func d128_logp1_tte(x d128) d128               { return d128_logp1_rnd_ctxnull(x, const_ROUND_TIES_TO_EVEN, nil) }
+func d128_logp1_rnd(x d128, rnd round) d128    { return d128_logp1_rnd_ctxnull(x, rnd, nil) }
+func d128_logp1_ctx(x d128, ctx *context) d128 { return d128_logp1_rnd_ctxnull(x, ctx.round, ctx) }
 
-// IEEE 754-2019 Section 9.2 lnp1(x) = ln(1 + x), with one final rounding:
+// IEEE 754-2019 Section 9.2 logp1(x) = ln(1 + x), with one final rounding:
 // accurate for x near 0, where ln(1 + x) composed in decimal128 loses digits.
 // Correctly rounded in every rounding direction.
-func d128_lnp1_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
+func d128_logp1_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
-		t := d128_lnp1_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
+		t := d128_logp1_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
 	return logP1Dispatch(x, const_LOGP1_BASE_E, rounding, ctxnull)

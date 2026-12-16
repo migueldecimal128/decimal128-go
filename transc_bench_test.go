@@ -10,8 +10,8 @@ import (
 )
 
 // Transcendental benchmark (D48GoWorkOrder.md G-12; Swift Decimal128Transc,
-// C benchmark/transc, Rust benches/transc.rs): exp, exp10, ln, log10, pow,
-// pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and lnp1 / log2p1 /
+// C benchmark/transc, Rust benches/transc.rs): exp, exp10, log, log10, pow,
+// pown n > 0, pown n < 0, compound (CompoundD48OnePlusXWorkOrder.md) and logp1 / log2p1 /
 // log10p1 / expm1 / exp10m1 (LogP1ExpM1WorkOrder.md), each over its 64-input pool from the shared
 // transcendental benchmark pools (resources/d48/bench_pool.txt, named for the D48 work that
 // created them), ties-to-even through the wrapper's flag-free
@@ -82,17 +82,17 @@ func BenchmarkTransc(b *testing.B) {
 	}{
 		{"exp", func(a transcArg) Decimal128 { return a.x.Exp() }},
 		{"exp10", func(a transcArg) Decimal128 { return a.x.Exp10() }},
-		{"ln", func(a transcArg) Decimal128 { return a.x.Ln() }},
+		{"log", func(a transcArg) Decimal128 { return a.x.Log() }},
 		{"log10", func(a transcArg) Decimal128 { return a.x.Log10() }},
 		{"pow", func(a transcArg) Decimal128 { return a.x.Pow(a.y) }},
-		{"pown_pos", func(a transcArg) Decimal128 { return a.x.PowInt(a.n) }},
-		{"pown_neg", func(a transcArg) Decimal128 { return a.x.PowInt(a.n) }},
+		{"pown_pos", func(a transcArg) Decimal128 { return a.x.Pown(a.n) }},
+		{"pown_neg", func(a transcArg) Decimal128 { return a.x.Pown(a.n) }},
 		{"compound", func(a transcArg) Decimal128 { return a.x.Compound(a.n) }},
-		{"lnp1", func(a transcArg) Decimal128 { return a.x.LnP1() }},
-		{"log2p1", func(a transcArg) Decimal128 { return a.x.Log2P1() }},
-		{"log10p1", func(a transcArg) Decimal128 { return a.x.Log10P1() }},
-		{"expm1", func(a transcArg) Decimal128 { return a.x.ExpM1() }},
-		{"exp10m1", func(a transcArg) Decimal128 { return a.x.Exp10M1() }},
+		{"logp1", func(a transcArg) Decimal128 { return a.x.Logp1() }},
+		{"log2p1", func(a transcArg) Decimal128 { return a.x.Log2p1() }},
+		{"log10p1", func(a transcArg) Decimal128 { return a.x.Log10p1() }},
+		{"expm1", func(a transcArg) Decimal128 { return a.x.Expm1() }},
+		{"exp10m1", func(a transcArg) Decimal128 { return a.x.Exp10m1() }},
 	}
 	for _, op := range ops {
 		b.Run(op.name, func(b *testing.B) {

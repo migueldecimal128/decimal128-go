@@ -187,7 +187,7 @@ func BenchmarkExp(b *testing.B) {
 
 func BenchmarkLn(b *testing.B) {
 	for b.Loop() {
-		benchSink = benchBig.Ln()
+		benchSink = benchBig.Log()
 	}
 }
 
@@ -205,13 +205,13 @@ func BenchmarkPow(b *testing.B) {
 
 func BenchmarkPowInt(b *testing.B) {
 	for b.Loop() {
-		benchSink = benchPos.PowInt(20)
+		benchSink = benchPos.Pown(20)
 	}
 }
 
 func BenchmarkRoot(b *testing.B) {
 	for b.Loop() {
-		benchSink = benchBig.Root(3)
+		benchSink = benchBig.Rootn(3)
 	}
 }
 
