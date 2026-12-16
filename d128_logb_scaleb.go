@@ -32,6 +32,25 @@ func d128_logB_ctxnull(x d128, ctxnull *context) d128 {
 	return ctxNanOperand1_ctxnull(ctxnull, x)
 }
 
+// d128_fromInt64QExp_ctxnull returns `n * 10^qExp`: n is the signed coefficient
+// and qExp the quantum exponent, as a Parquet or SQL DECIMAL(p, s) value gives
+// them with qExp = -s. Every int64 fits in the 34-digit coefficient, so a qExp
+// in -6176..6111 packs the two fields exactly, keeping qExp as the quantum, and
+// signals nothing. A qExp outside that range gives `scaleB(n, qExp)`: the value
+// rounded in ctx's rounding direction (ties to even when ctxnull is nil), with
+// overflow, underflow and inexact signaled as scaleB signals them. A zero n
+// gives +0, never -0.
+func d128_fromInt64QExp_ctxnull(n int64, qExp int, ctxnull *context) d128 {
+	// Unsigned arithmetic, so math.MinInt64 gives the magnitude 2^63.
+	mask := uint64(n >> 63)
+	magnitude := (uint64(n) ^ mask) - mask
+	signBit := mask & (1 << 49)
+	if qExp >= -6176 && qExp <= 6111 {
+		return d128{ubdLo64: int64(magnitude), ubdHi64: int64(uint64(int64(qExp))<<50 | signBit)}
+	}
+	return d128_scaleB_ctxnull(d128{ubdLo64: int64(magnitude), ubdHi64: int64(signBit)}, qExp, ctxnull)
+}
+
 // d128_scaleB_ctxnull returns `x * 10^pow10Delta`, rounded as needed within `ctx`.
 //
 // Equivalent to IEEE 754-2019 Section 5.3.3 `scaleB`.

@@ -37,6 +37,16 @@ func FromInt64(n int64) Decimal128 {
 	return Decimal128{d128_fromInt64(int(n))}
 }
 
+// FromInt64QExp returns n * 10^qExp, with n the signed coefficient and qExp the
+// quantum exponent: FromInt64QExp(1234, -2) is 12.34 with quantum 0.01. A
+// DECIMAL(p, s) column gives qExp = -s. For a qExp in -6176..6111 the result is
+// exact and keeps qExp as its quantum; outside that range it is ScaleB of n,
+// ties to even, with no flag tracking. A zero n gives +0. For flag tracking
+// and other rounding directions use `Context.FromInt64QExp`.
+func FromInt64QExp(n int64, qExp int) Decimal128 {
+	return Decimal128{d128_fromInt64QExp_ctxnull(n, qExp, nil)}
+}
+
 // FromUInt64 returns the Decimal128 value exactly equal to n.
 func FromUInt64(n uint64) Decimal128 {
 	return Decimal128{d128_fromUInt64(uint(n))}

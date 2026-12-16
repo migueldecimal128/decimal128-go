@@ -76,6 +76,15 @@ func (c *Context) ParseOrNaN(text string) Decimal128 {
 	return NaN()
 }
 
+// FromInt64QExp returns n * 10^qExp, with n the signed coefficient and qExp the
+// quantum exponent, as the package-level `FromInt64QExp` does. A qExp outside
+// -6176..6111 is ScaleB of n: rounded by this context's direction, with
+// `FlagOverflow`, `FlagUnderflow` and `FlagInexact` recorded into this context
+// as ScaleB records them. In range nothing is recorded.
+func (c *Context) FromInt64QExp(n int64, qExp int) Decimal128 {
+	return Decimal128{d128_fromInt64QExp_ctxnull(n, qExp, c.core)}
+}
+
 // --- arithmetic on the context (modifier-as-receiver) ---
 
 // Add returns a + b, rounded and flag-tracked through this context.
