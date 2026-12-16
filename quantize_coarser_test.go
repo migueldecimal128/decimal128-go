@@ -2,6 +2,7 @@ package decimal128
 
 import (
 	"math/big"
+	"math/bits"
 	"math/rand/v2"
 	"testing"
 )
@@ -18,6 +19,31 @@ func TestRecip10Table(t *testing.T) {
 		want := new(big.Int).Quo(max, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(k)), nil))
 		if got := u128Big(const_RECIP10_128[2*k], const_RECIP10_128[2*k+1]); got.Cmp(want) != 0 {
 			t.Fatalf("k=%d: table %v, want %v", k, got, want)
+		}
+	}
+}
+
+// The one-word entry's tables: c / 10^k = ((c >> k) * m) >> 64 >> s for every
+// c < 2^64 and k in [1, 19].
+func TestRecip5Table64(t *testing.T) {
+	rng := rand.New(rand.NewPCG(5, 6))
+	for k := 1; k <= 19; k++ {
+		p := uint64(pow10_128_dw0(k))
+		check := func(c uint64) {
+			hi, _ := bits.Mul64(c>>uint(k), recip5_64_m(k))
+			if q := hi >> recip5_64_s(k); q != c/p {
+				t.Fatalf("k=%d c=%d: %d, want %d", k, c, q, c/p)
+			}
+		}
+		check(0)
+		check(^uint64(0))
+		for i := 0; i < 200000; i++ {
+			c := rng.Uint64() >> uint(rng.IntN(64))
+			check(c)
+			m := c / p * p
+			check(m)
+			check(m - 1)
+			check(m + p - 1)
 		}
 	}
 }
@@ -91,7 +117,7 @@ func TestQuantizeCoarserMatchesGeneral(t *testing.T) {
 		case 1:
 			qx = 6111 - rng.IntN(40)
 		}
-		qy := qx + rng.IntN(40) - 3
+		qy := qx + rng.IntN(57) - 20 // the entry covers |delta| <= 19 both ways
 		if qy < -6176 || qy > 6111 {
 			continue
 		}

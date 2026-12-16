@@ -6,6 +6,8 @@
 
 package decimal128
 
+import "math/bits"
+
 import "math"
 
 // d128_logB_ctxnull returns `logB(x)` -- the adjusted (scientific) exponent as a `D128`,
@@ -141,10 +143,65 @@ func d128_quantize_ctx(x, y d128, ctx *context) d128 {
 }
 
 // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
-// x's sign (IEEE 754-2019 Section 5.3.2). Both operands finite and y's
-// exponent 1 to 34 places above x's -- rounding a computed value to its unit --
-// is quantizeCoarser_ctxnull's; everything else is the general body's.
+// x's sign (IEEE 754-2019 Section 5.3.2). The entry takes, as decimal128-c's
+// inline entry does, x finite with a coefficient below 2^64 (which excludes the
+// non-finite values, whose coefficient bits are set), y finite at a quantum of
+// -6143 or more (so the result cannot be subnormal), and a change of quantum of
+// at most 19 digits. To a coarser quantum the coefficient is divided by 10^k
+// with one reciprocal multiply and rounded in the direction given, inexact
+// signaled when digits are dropped; to a finer one it is multiplied by 10^k when
+// the product stays below 2^112, so below 10^34. Round05Up and every other case
+// go to d128_quantize_slow_rnd_ctxnull.
 func d128_quantize_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128 {
+	qTarget := d128_qExp(y)
+	delta := d128_qExp(x) - qTarget
+	if d128_hi49(x) == 0 && qTarget >= -6143 && uint(delta+19) <= 38 {
+		sign := d128_signFlag(x)
+		c := uint64(x.ubdLo64)
+		if delta < 0 {
+			k := -delta
+			d := uint64(pow10_128_dw0(k))
+			hi, _ := bits.Mul64(c>>uint(k), recip5_64_m(k))
+			q := hi >> recip5_64_s(k)
+			r := c - q*d
+			half := d >> 1
+			var up bool
+			switch rounding {
+			case const_ROUND_TIES_TO_EVEN:
+				up = r > half || (r == half && q&1 != 0)
+			case const_ROUND_TIES_TO_AWAY:
+				up = r >= half && r != 0
+			case const_ROUND_TOWARD_ZERO:
+				up = false
+			case const_ROUND_TOWARD_POSITIVE:
+				up = r != 0 && !sign
+			case const_ROUND_TOWARD_NEGATIVE:
+				up = r != 0 && sign
+			case const_ROUND_AWAY_FROM_ZERO:
+				up = r != 0
+			default:
+				return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull)
+			}
+			if up {
+				q++ // q <= (2^64 - 1) / 10 + 1: no carry out of the word
+			}
+			if r != 0 && ctxnull != nil {
+				ctxnull.flags.set(const_INEXACT)
+			}
+			return d128Pack(sign, qTarget, int64(q), 0)
+		}
+		hi, lo := bits.Mul64(c, uint64(pow10_128_dw0(delta)))
+		if hi>>48 == 0 {
+			return d128Pack(sign, qTarget, int64(lo), int64(hi))
+		}
+	}
+	return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull)
+}
+
+// The out-of-line rest of quantize: both operands finite and y's exponent 1 to
+// 34 places above x's -- a computed value rounded to its unit -- is
+// quantizeCoarser_ctxnull's; everything else is the general body's.
+func d128_quantize_slow_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128 {
 	if rounding != const_ROUND_05_UP && d128_isFinite(x) && d128_isFinite(y) {
 		qTarget := d128_qExp(y)
 		if d := qTarget - d128_qExp(x); uint(d-1) < 34 {
