@@ -1,9 +1,11 @@
-// Fixed-point exp and ln, for pow (d128_pow_fixed_point.go). Words are least
-// significant first. Products keep the high words and drop the rest, so each is low by
-// less than one last bit. Ported from decimal128-c (core/include/FixedPointExpLog.h),
-// which copied it from decimal128-c-libbid 7180e91 (src/bid_fixed.h and
-// src/bid_explog.h); only expFixed differs: it returns the digits, the exponent and
-// whether the fraction is above a half, which the caller rounds, instead of a BID value.
+// Fixed-point exp and ln, for pow (d128_pow_fixed_point.go) and the elementary
+// functions (fixed_point_elementary.go). Words are least significant first. Products
+// keep the high words and drop the rest, so each is low by less than one last bit.
+// Ported from decimal128-c (core/include/FixedPointExpLog.h), which copied it from
+// decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
+// differs: it returns the digits, the exponent and whether the fraction is above a half,
+// which the caller rounds, instead of a BID value. toFixed and fixedUnitOverTen (and
+// C's u128_div64, which is divideUnsigned128ByWord here) are decimal128-c's.
 //
 // In Go: C's unsigned __int128 values are unsignedInt128 (two words), and its
 // wraparound arithmetic on them is spelled out with math/bits; a fixedPoint192 (C's F3)
@@ -247,11 +249,37 @@ func expCore(o *[5]uint64, neg bool) (y fixedPoint192, kOut int, ok bool) {
 	return y, int(k), true
 }
 
-// expFixed (C's expFixed) returns the same times 10^n, as its 34 digits z * 10^e10 and
-// whether the fraction after z is above a half; the error is below 2^-window of a unit.
-// ok is false when that does not decide the rounding, or near the ends of the range.
-// (decimal128-c-libbid's expm1 also subtracts 1 here; nothing in this library does.)
-func expFixed(o *[5]uint64, neg bool, n int, window int) (z unsignedInt128, aboveHalf bool, e10 int, ok bool) {
+// toFixed (C's toFixed) sets o to c * 10^q with 256 fraction bits and an integer word,
+// for c * 10^q below 2^64 and q at least -80: exact for q >= 0, else low by less than a
+// last bit.
+func toFixed(o *[5]uint64, c unsignedInt128, q int) {
+	if q >= 0 {
+		o[0], o[1], o[2], o[3] = 0, 0, 0, 0
+		o[4] = c.lo * p10lo(q)
+		return
+	}
+	var p [7]uint64
+	sh := wordsDecimal(&p, c, q)
+	wordsShiftRight(o[:], p[:], sh-256)
+}
+
+// fixedUnitOverTen (C's fixed_unitOverTen) returns floor((2^128 - 1) / 10^m), m from 1
+// to 38: 10^-m in 128 fraction bits, low by less than a bit.
+func fixedUnitOverTen(m int) unsignedInt128 {
+	a := unsignedInt128{lo: ^uint64(0), hi: ^uint64(0)}
+	if m > 19 {
+		a, _ = divideUnsigned128ByWord(a, p10lo(19))
+		m -= 19
+	}
+	a, _ = divideUnsigned128ByWord(a, p10lo(m))
+	return a
+}
+
+// expFixed (C's expFixed) returns the same times 10^n or, when less1, minus 1, as its 34
+// digits z * 10^e10 and whether the fraction after z is above a half; the error is below
+// 2^-window of a unit. With less1 the result must be at least 10^33 (x at least 77). ok
+// is false when that does not decide the rounding, or near the ends of the range.
+func expFixed(o *[5]uint64, neg bool, n int, less1 bool, window int) (z unsignedInt128, aboveHalf bool, e10 int, ok bool) {
 	y, k, ok := expCore(o, neg)
 	if !ok {
 		return z, false, 0, false
@@ -259,8 +287,25 @@ func expFixed(o *[5]uint64, neg bool, n int, window int) (z unsignedInt128, abov
 	ten := [2]uint64{p10lo(33), p10hi(33)}
 	var w [5]uint64
 	wordsMultiply(w[:], y[:], ten[:])
-	z = unsignedInt128{lo: w[2]>>60 | w[3]<<4, hi: w[3]>>60 | w[4]<<4}
-	fr := unsignedInt128{lo: w[1]<<4 | w[0]>>60, hi: w[2]<<4 | w[1]>>60}
+	z = unsignedInt128{lo: (w[2] >> 60) | (w[3] << 4), hi: (w[3] >> 60) | (w[4] << 4)}
+	fr := unsignedInt128{lo: (w[1] << 4) | (w[0] >> 60), hi: (w[2] << 4) | (w[1] >> 60)}
+	if less1 {
+		if k < 33 {
+			return z, false, 0, false
+		}
+		// 1 is 10^(33 - k) of a unit: the whole unit at k = 33, a fraction of 128 bits
+		// up to k = 71, and beyond that below the error.
+		var one unsignedInt128
+		if k == 33 {
+			z = subtractUnsigned128(z, unsignedInt128{lo: 1})
+		} else if k-33 <= 38 {
+			one = fixedUnitOverTen(k - 33)
+		}
+		if isBelow128(fr, one) {
+			z = subtractUnsigned128(z, unsignedInt128{lo: 1})
+		}
+		fr = subtractUnsigned128(fr, one)
+	}
 	gap, half := powerOfTwo128(128-window), powerOfTwo128(127)
 	twoGap := add128Wrapping(gap, gap)
 	if isBelow128(add128Wrapping(fr, gap), twoGap) ||

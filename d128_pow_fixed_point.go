@@ -109,7 +109,7 @@ func d128_powFixedPoint(x, y d128, rounding round, ctxnull *context) (d128, bool
 	}
 	wordsShiftRight(o[:], w[:], shift-256)
 
-	z, aboveHalf, e10, ok := expFixed(&o, neg, 0, 42)
+	z, aboveHalf, e10, ok := expFixed(&o, neg, 0, false, 42)
 	if !ok {
 		return d128{}, false
 	}

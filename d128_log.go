@@ -1,7 +1,8 @@
-// Natural log and base-10 log. A finite x above zero is computed in multiple precision
-// to as many digits as the rounding needs (multi_precision_elementary.go, Go's
-// math/decimal method), then rounded once: correctly rounded in every rounding
-// direction.
+// Natural log and base-10 log. A finite x above zero is computed in fixed point first
+// (fixed_point_elementary.go, decimal128-c-libbid's method), which decides nearly every
+// result; the rest are computed in multiple precision to as many digits as the rounding
+// needs (multi_precision_elementary.go, Go's math/decimal method). Either way the result
+// is rounded once: correctly rounded in every rounding direction.
 
 package decimal128
 
@@ -78,6 +79,13 @@ func logDispatch(x d128, isLog10 bool, rounding round, ctxnull *context) d128 {
 // ln(x) or log10(x) for a finite x above zero, rounded once into D128. ln(1) = 0 is
 // the one exact natural log; log10's exact results take the fast path above.
 func logImplFNZ(x d128, isLog10 bool, rounding round, ctxnull *context) d128 {
+	base := const_FIXED_POINT_BASE_E
+	if isLog10 {
+		base = const_FIXED_POINT_BASE_10
+	}
+	if r, ok := fixedPointLog(x, base, rounding, ctxnull); ok {
+		return r
+	}
 	return roundUnroundedResult_ctxnull(multiPrecisionLog128(unpackedFromD128(x), isLog10), rounding, ctxnull)
 }
 
