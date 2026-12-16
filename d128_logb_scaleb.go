@@ -141,8 +141,21 @@ func d128_quantize_ctx(x, y d128, ctx *context) d128 {
 }
 
 // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
-// x's sign (IEEE 754-2019 Section 5.3.2). The general body.
+// x's sign (IEEE 754-2019 Section 5.3.2). Both operands finite and y's
+// exponent 1 to 34 places above x's -- rounding a computed value to its unit --
+// is quantizeCoarser_ctxnull's; everything else is the general body's.
 func d128_quantize_rnd_ctxnull(x, y d128, rounding round, ctxnull *context) d128 {
+	if rounding != const_ROUND_05_UP && d128_isFinite(x) && d128_isFinite(y) {
+		qTarget := d128_qExp(y)
+		if d := qTarget - d128_qExp(x); uint(d-1) < 34 {
+			return quantizeCoarser_ctxnull(x, qTarget, d, rounding, ctxnull)
+		}
+	}
+	return d128_quantize_general_ctxnull(x, y, rounding, ctxnull)
+}
+
+// The general body of quantize.
+func d128_quantize_general_ctxnull(x, y d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
