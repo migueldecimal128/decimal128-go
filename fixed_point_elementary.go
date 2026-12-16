@@ -183,16 +183,31 @@ func fixedPointExp(x d128, rounding round, ctxnull *context) (d128, bool) {
 	return roundFixed(false, z, aboveHalf, e10, rounding, ctxnull), true
 }
 
-// fixedPointExp10 (C's fixedPointExp10) returns 10^x for a finite nonzero x.
+// fixedPointExp10 (C's fixedPointExp10) returns 10^x for a finite nonzero x. A whole x
+// gives its exact power of ten, with the preferred exponent 0 (IEEE 754-2019 9.2.2) or
+// as near to it as 34 digits allow.
 func fixedPointExp10(x d128, rounding round, ctxnull *context) (d128, bool) {
 	a := fixedOperandOf(x)
 	if a.sci > 3 || a.sci < -35 {
 		return d128{}, false
 	}
-	// A whole x is the only exact one, and there is no half way: the caller's.
+	// A whole x is the only exact one, and there is no half way.
 	if a.sci >= 0 {
-		if _, whole := wholeNumber(a.c, a.q); whole {
-			return d128{}, false
+		if w, whole := wholeNumber(a.c, a.q); whole {
+			n := int(w)
+			if a.neg {
+				n = -n
+			}
+			if n < -6176 || n > 6144 {
+				return d128{}, false
+			}
+			// The preferred exponent is 0 (IEEE 754-2019 9.2.2); this is as near as 34
+			// digits allow.
+			zeros := 0
+			if n > 0 {
+				zeros = min(n, 33)
+			}
+			return decimalFNZ_64x64(false, n-zeros, int64(p10lo(zeros)), int64(p10hi(zeros))), true
 		}
 	}
 	var o [5]uint64
