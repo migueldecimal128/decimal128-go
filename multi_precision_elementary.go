@@ -2,8 +2,9 @@
 // rounded evaluation built on it: a port of Go's math/decimal (internal/decimal mp.go
 // and elementary.go) by way of decimal128-c (core/src/MultiPrecisionElementary.c), so
 // that exp, log, log10, rootn, pow, pown and compound give Go's results bit for bit.
-// exp10, ln(1 + x), log2(1 + x), log10(1 + x), e^x - 1 and 10^x - 1, which Go does not
-// have, use the same evaluation.
+// exp10, ln(1 + x), log2(1 + x), log10(1 + x), e^x - 1 and 10^x - 1, which Go did not
+// have when this was ported, use the same evaluation; exp2, log2 and 2^x - 1 are ported
+// from Go's later expBaseDec, log2Dec and expm1Dec.
 //
 // Every operation takes its precision n, in 64-bit words, and truncates its result
 // toward zero to n words. An evaluation computes its value at 3 words, takes 37 digits
@@ -1498,7 +1499,9 @@ const (
 	evaluatePow         // Go's evalPow: (c * 10^e)^(+-c2 * 10^e2)
 	evaluateExp10       // not in Go: 10^(+-c * 10^e), as e^(x ln 10)
 	evaluateLogOnePlus  // not in Go: |ln(1 + x)|, |log2(1 + x)| or |log10(1 + x)|
-	evaluateExpMinusOne // not in Go: |e^x - 1| or |10^x - 1|
+	evaluateExpMinusOne // not in Go: |e^x - 1|, |2^x - 1| or |10^x - 1|
+	evaluateExp2        // Go's evalExp with base 2: 2^(+-c * 10^e), as e^(x ln 2)
+	evaluateLog2        // Go's evalLog2: |log2(c * 10^e)|
 )
 
 // An elementaryEvaluation is a value for evaluateWithRisingPrecision to compute (Go's
@@ -1517,7 +1520,7 @@ type elementaryEvaluation struct {
 	// pow's |y| = exponentCoefficient * 10^exponentExponent
 	exponentCoefficient unsignedInt128
 	exponentExponent    int
-	// evaluateLogOnePlus: 0 (e), 2 or 10; evaluateExpMinusOne: 0 (e) or 10
+	// evaluateLogOnePlus and evaluateExpMinusOne: 0 (e), 2 or 10
 	logBase int
 	// evaluateLogOnePlus, evaluateExpMinusOne: |x| < 2^operandBitsAbove
 	operandBitsAbove int
@@ -1537,7 +1540,7 @@ func approximateFloat(x multiWordFloat) float64 {
 	return v
 }
 
-// expMinusOneValue returns |b^x - 1| (b is e, or 10 when base 10) for the decimal x =
+// expMinusOneValue returns |b^x - 1| (b is e, 2 or 10, by logBase) for the decimal x =
 // (-1)^neg * c * 10^e, to within a relative 2^-(64n-30), or reports the outcomes that
 // are not a value. The subtraction loses as many bits as |b^x - 1| is below b^x, and
 // |x| is at least 2^-(64n-50) here, so the exponential runs at up to n + 1 more words.
@@ -1545,6 +1548,8 @@ func expMinusOneValue(a *wordArena, n int, v *elementaryEvaluation) (multiWordFl
 	t := floatFromDecimal(a, n, v.negative, v.baseCoefficient, v.baseExponent)
 	if v.logBase == 10 {
 		t = multiplyFloats(a, n, t, ln10Float(a, n))
+	} else if v.logBase == 2 {
+		t = multiplyFloats(a, n, t, ln2Float(a, n))
 	}
 	top := t.binaryExponentAbove()
 	if top > 15 {
@@ -1559,7 +1564,7 @@ func expMinusOneValue(a *wordArena, n int, v *elementaryEvaluation) (multiWordFl
 	}
 	if top < -(64*n - 31) {
 		// e^t - 1 = t (1 + t/2 + ...): t is within a relative 2^-(64n-31) of it (only
-		// 10^x - 1 comes here; a tiny e^x - 1 is reported as x and a bit).
+		// 2^x - 1 and 10^x - 1 come here; a tiny e^x - 1 is reported as x and a bit).
 		t.negative = false
 		return t, evaluationValue
 	}
@@ -1571,6 +1576,8 @@ func expMinusOneValue(a *wordArena, n int, v *elementaryEvaluation) (multiWordFl
 		t = floatFromDecimal(a, m, v.negative, v.baseCoefficient, v.baseExponent)
 		if v.logBase == 10 {
 			t = multiplyFloats(a, m, t, ln10Float(a, m))
+		} else if v.logBase == 2 {
+			t = multiplyFloats(a, m, t, ln2Float(a, m))
 		}
 	}
 	bx, ev := exponential(a, m, t)
@@ -1610,10 +1617,14 @@ func runEvaluation(v *elementaryEvaluation, a *wordArena, n int) (multiWordFloat
 		t = floatFromDecimal(a, n, v.negative, v.baseCoefficient, v.baseExponent)
 	case evaluateExp10:
 		t = multiplyFloats(a, n, floatFromDecimal(a, n, v.negative, v.baseCoefficient, v.baseExponent), ln10Float(a, n))
-	case evaluateLog, evaluateLog10:
+	case evaluateExp2:
+		t = multiplyFloats(a, n, floatFromDecimal(a, n, v.negative, v.baseCoefficient, v.baseExponent), ln2Float(a, n))
+	case evaluateLog, evaluateLog2, evaluateLog10:
 		r := naturalLog(a, n, v.baseCoefficient, v.baseExponent)
 		if v.kind == evaluateLog10 {
 			r = divideFloats(a, n, r, ln10Float(a, n))
+		} else if v.kind == evaluateLog2 {
+			r = divideFloats(a, n, r, ln2Float(a, n))
 		}
 		r.negative = false
 		return r, evaluationValue
@@ -1948,6 +1959,53 @@ func multiPrecisionLog128(x unpackedDecimal, base10 bool) unroundedResult {
 	return evaluateWithRisingPrecision(isBelowOne(c, e), unpackedDecimal{}, &v)
 }
 
+// multiPrecisionExp2_128 returns 2^x, for a finite x that is not a whole number, with
+// |x| < 10^6 (Go's expBaseDec with base 2, whose whole numbers are pown). 2^(p/q) for
+// q > 1 is irrational.
+func multiPrecisionExp2_128(x unpackedDecimal) unroundedResult {
+	c, e := stripOperandTrailingZeros(x)
+	v := elementaryEvaluation{kind: evaluateExp2, baseCoefficient: c, baseExponent: e, negative: x.negative}
+	return evaluateWithRisingPrecision(false, unpackedDecimal{}, &v)
+}
+
+// powerOfTwoExponent (C's powerOfTwoExponent) reports whether c * 10^e, c without
+// trailing zeros, is 2^k, and returns k.
+func powerOfTwoExponent(c unsignedInt128, e int) (int, bool) {
+	hiMinus := c.hi
+	if c.lo == 0 {
+		hiMinus--
+	}
+	lowPowerOfTwo := c.lo == 0
+	if c.hi == 0 {
+		lowPowerOfTwo = c.lo&(c.lo-1) == 0
+	}
+	if e == 0 && c.hi&hiMinus == 0 && lowPowerOfTwo {
+		return bitLengthUnsigned128(c) - 1, true
+	}
+	if e < 0 && -e <= 55 { // 2^e = 5^-e * 10^e
+		p, ok := powerUnsigned128(unsignedInt128{lo: 5}, uint(-e))
+		if ok && compareUnsigned128(p, c) == 0 {
+			return e, true
+		}
+	}
+	return 0, false
+}
+
+// multiPrecisionLog2_128 is Go's log2Dec, for a finite x above zero. Only a power of
+// two, 2^k, has a rational log2, k.
+func multiPrecisionLog2_128(x unpackedDecimal) unroundedResult {
+	c, e := stripOperandTrailingZeros(x)
+	if k, ok := powerOfTwoExponent(c, e); ok {
+		a := int64(k)
+		if k < 0 {
+			a = -a
+		}
+		return exactResult(k < 0, unsignedInt128{lo: uint64(a)}, 0, 0)
+	}
+	v := elementaryEvaluation{kind: evaluateLog2, baseCoefficient: c, baseExponent: e}
+	return evaluateWithRisingPrecision(isBelowOne(c, e), unpackedDecimal{}, &v)
+}
+
 // multiPrecisionLogOnePlus128 returns ln(1 + x), log2(1 + x) or log10(1 + x) (base 0, 2
 // or 10), for a finite x above -1 and not zero. Not in Go. Only 1 + x = 2^k or 10^k
 // gives a rational result, k; and 1 + x is then a short decimal.
@@ -1999,11 +2057,31 @@ func multiPrecisionLogOnePlus128(x unpackedDecimal, base int) unroundedResult {
 	return evaluateWithRisingPrecision(x.negative, near, &v)
 }
 
-// multiPrecisionExpMinusOne128 returns e^x - 1, or 10^x - 1 when base10, for a finite x
-// other than zero with |x| < 10^6. Not in Go. Only 10^k - 1 for an integer k is
-// rational.
-func multiPrecisionExpMinusOne128(x unpackedDecimal, base10 bool) unroundedResult {
+// multiPrecisionExpMinusOne128 returns e^x - 1, 2^x - 1 or 10^x - 1 (base 0, 2 or 10),
+// for a finite x other than zero with |x| < 10^6 (Go's expm1Dec). Only 2^k - 1 and
+// 10^k - 1 for an integer k are rational.
+func multiPrecisionExpMinusOne128(x unpackedDecimal, base int) unroundedResult {
+	base10 := base == 10
 	c, e := stripOperandTrailingZeros(x)
+	if base == 2 && e >= 0 {
+		// 2^k - 1, k = +-c * 10^e below 10^6 in size: exact when short enough. For k > 0
+		// it is 2^k - 1, odd; for k < 0 it is -(1 - 2^k) = -(10^-k - 5^-k) * 10^k, ending
+		// in a 5.
+		k := int64(c.lo) * int64(powerOfTen128(e).lo)
+		if !x.negative && k <= 127 {
+			var p unsignedInt128
+			if k >= 64 {
+				p = unsignedInt128{hi: uint64(1) << uint(k-64)}
+			} else {
+				p = unsignedInt128{lo: uint64(1) << uint(k)}
+			}
+			return exactResult(false, subtractUnsigned128(p, unsignedInt128{lo: 1}), 0, 0)
+		}
+		if x.negative && k <= 38 {
+			five, _ := powerUnsigned128(unsignedInt128{lo: 5}, uint(k))
+			return exactResult(true, subtractUnsigned128(powerOfTen128(int(k)), five), -k, 0)
+		}
+	}
 	if base10 && e >= 0 {
 		k := int64(c.lo) * int64(powerOfTen128(e).lo) // 0 < |k| < 10^6
 		nines := subtractUnsigned128(powerOfTen128(int(min(k, 37))), unsignedInt128{lo: 1})
@@ -2023,15 +2101,11 @@ func multiPrecisionExpMinusOne128(x unpackedDecimal, base10 bool) unroundedResul
 	// The number a result just above or below is: x for a tiny x (base e), else 1 (b^x -
 	// 1 for a large negative x is -1 and a little).
 	near := unpackedDecimal{}
-	if !base10 && isBelowOne(c, e) {
+	if base == 0 && isBelowOne(c, e) {
 		near = unpackedDecimal{coefficient: c, exponent: e}
 	}
-	logBase := 0
-	if base10 {
-		logBase = 10
-	}
 	v := elementaryEvaluation{kind: evaluateExpMinusOne, baseCoefficient: c, baseExponent: e,
-		negative: x.negative, logBase: logBase, operandBitsAbove: operandBitsAbove(c, e)}
+		negative: x.negative, logBase: base, operandBitsAbove: operandBitsAbove(c, e)}
 	return evaluateWithRisingPrecision(x.negative, near, &v)
 }
 
@@ -2067,6 +2141,13 @@ func multiPrecisionRootn128(x unpackedDecimal, n int64) unroundedResult {
 	}
 	v := elementaryEvaluation{kind: evaluateRootn, baseCoefficient: c, baseExponent: e, power: n}
 	return evaluateWithRisingPrecision(neg, unpackedDecimal{}, &v)
+}
+
+// multiPrecisionPreferredPowerExponent returns floor(y * q), the preferred exponent of
+// an exact pow(x, y) or powr(x, y) for q = Q(x) (IEEE 754-2019 9.2.2), for a finite y;
+// beyond +-2^24 it is +-2^24 or so, past every exponent.
+func multiPrecisionPreferredPowerExponent(y unpackedDecimal, q int) int64 {
+	return preferredPowerExponent(y, q)
 }
 
 // preferredPowerExponent (Go's prefPow) returns floor(y * q), the preferred exponent

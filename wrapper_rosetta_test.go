@@ -941,10 +941,14 @@ func dispatchWrapper(c *rosettaCase) (outcome, string) {
 		return wrapUnaryCtxRnd(c, (*Context).Sqrt, Rounding.Sqrt)
 	case "d128_exp_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Exp, Rounding.Exp)
+	case "d128_exp2_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Exp2, Rounding.Exp2)
 	case "d128_exp10_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Exp10, Rounding.Exp10)
 	case "d128_ln_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Ln, Rounding.Ln)
+	case "d128_log2_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Log2, Rounding.Log2)
 	case "d128_log10_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Log10, Rounding.Log10)
 	case "d128_lnp1_ctx":
@@ -955,8 +959,16 @@ func dispatchWrapper(c *rosettaCase) (outcome, string) {
 		return wrapUnaryCtxRnd(c, (*Context).Log10P1, Rounding.Log10P1)
 	case "d128_expm1_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).ExpM1, Rounding.ExpM1)
+	case "d128_exp2m1_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).Exp2M1, Rounding.Exp2M1)
 	case "d128_exp10m1_ctx":
 		return wrapUnaryCtxRnd(c, (*Context).Exp10M1, Rounding.Exp10M1)
+	case "d128_rsqrt_ctx":
+		return wrapUnaryCtxRnd(c, (*Context).RSqrt, Rounding.RSqrt)
+	case "d128_hypot_ctx":
+		return wrapBinaryCtxRnd(c, (*Context).Hypot, Rounding.Hypot)
+	case "d128_powr_ctx":
+		return wrapBinaryCtxRnd(c, (*Context).Powr, Rounding.Powr)
 	case "d128_pow_ctx":
 		return wrapBinaryCtxRnd(c, (*Context).Pow, Rounding.Pow)
 	case "d128_pown_ctx":

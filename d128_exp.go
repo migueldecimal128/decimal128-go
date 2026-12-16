@@ -1,8 +1,10 @@
-// exp(x) = e^x and exp10(x) = 10^x. A finite non-zero x is computed in fixed point
-// first (fixed_point_elementary.go, decimal128-c-libbid's method), which decides nearly
-// every result; the rest are computed in multiple precision to as many digits as the
-// rounding needs (multi_precision_elementary.go, Go's math/decimal method). Either way
-// the result is rounded once: correctly rounded in every rounding direction.
+// exp(x) = e^x, exp2(x) = 2^x and exp10(x) = 10^x. A finite non-zero x is computed in
+// fixed point first (fixed_point_elementary.go, decimal128-c-libbid's method), which
+// decides nearly every result; the rest are computed in multiple precision to as many
+// digits as the rounding needs (multi_precision_elementary.go, Go's math/decimal method).
+// Either way the result is rounded once: correctly rounded in every rounding direction.
+// 2^n for a whole number n is pown(2, n), exact when 34 digits hold it, and 10^n is
+// exact; any other non-special result is irrational, hence inexact.
 
 package decimal128
 
@@ -23,7 +25,26 @@ func d128_exp_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 		t := d128_exp_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
-	return expDispatch(x, false, rounding, ctxnull)
+	return expDispatch(x, const_FIXED_POINT_BASE_E, rounding, ctxnull)
+}
+
+// --- exp2 ladder ---
+
+func d128_exp2_tte(x d128) d128            { return d128_exp2_rnd_ctxnull(x, const_ROUND_TIES_TO_EVEN, nil) }
+func d128_exp2_rnd(x d128, rnd round) d128 { return d128_exp2_rnd_ctxnull(x, rnd, nil) }
+func d128_exp2_ctx(x d128, ctx *context) d128 {
+	return d128_exp2_rnd_ctxnull(x, ctx.round, ctx)
+}
+
+// IEEE 754-2019 Section 9.2 exp2(x) = 2^x, correctly rounded.
+func d128_exp2_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
+	if rounding == const_ROUND_05_UP {
+		// Cold route: toward zero, then fix the last digit (round05_up.go).
+		tz := newContextRound(const_ROUND_TOWARD_ZERO)
+		t := d128_exp2_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
+		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
+	}
+	return expDispatch(x, const_FIXED_POINT_BASE_2, rounding, ctxnull)
 }
 
 // --- exp10 ladder ---
@@ -41,12 +62,12 @@ func d128_exp10_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 		t := d128_exp10_rnd_ctxnull(x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
-	return expDispatch(x, true, rounding, ctxnull)
+	return expDispatch(x, const_FIXED_POINT_BASE_10, rounding, ctxnull)
 }
 
 // --- dispatch ---
 
-func expDispatch(x d128, isExp10 bool, rounding round, ctxnull *context) d128 {
+func expDispatch(x d128, base int, rounding round, ctxnull *context) d128 {
 	if d128_isFIN(x) {
 		if d128_isZER(x) {
 			return d128_fromInt64(1) // exp(±0) = 1 exactly
@@ -58,22 +79,29 @@ func expDispatch(x d128, isExp10 bool, rounding round, ctxnull *context) d128 {
 			}
 			return finalizeOverflow_ctxnull(false, rounding, ctxnull)
 		}
-		var fixed d128
-		var ok bool
-		if isExp10 {
-			fixed, ok = fixedPointExp10(x, rounding, ctxnull)
-		} else {
-			fixed, ok = fixedPointExp(x, rounding, ctxnull)
-		}
-		if ok {
-			return fixed
-		}
-		d := unpackedFromD128(x)
 		var r unroundedResult
-		if isExp10 {
-			r = multiPrecisionExp10_128(d)
-		} else {
-			r = multiPrecisionExp128(d)
+		switch base {
+		case const_FIXED_POINT_BASE_2:
+			// 2^n for a whole number n (below 10^6 in size) is pown(2, n): exact when 34
+			// digits hold it, with the preferred exponent 0 or as near as they allow.
+			if d128_isExactIntegral(x) {
+				return d128_pown_rnd_ctxnull(d128_fromInt64(2), int(d128_toInt64TowardZero_ctxnull(x, nil)),
+					rounding, ctxnull)
+			}
+			if fixed, ok := fixedPointExp2(x, rounding, ctxnull); ok {
+				return fixed
+			}
+			r = multiPrecisionExp2_128(unpackedFromD128(x))
+		case const_FIXED_POINT_BASE_10:
+			if fixed, ok := fixedPointExp10(x, rounding, ctxnull); ok {
+				return fixed
+			}
+			r = multiPrecisionExp10_128(unpackedFromD128(x))
+		default:
+			if fixed, ok := fixedPointExp(x, rounding, ctxnull); ok {
+				return fixed
+			}
+			r = multiPrecisionExp128(unpackedFromD128(x))
 		}
 		return roundUnroundedResult_ctxnull(r, rounding, ctxnull)
 	}

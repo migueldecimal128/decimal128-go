@@ -361,10 +361,14 @@ func dispatch(c *rosettaCase) (outcome, string) {
 		return checkClass(c)
 	case "d128_exp_ctx":
 		return checkUnaryCtx(c, d128_exp_ctx)
+	case "d128_exp2_ctx":
+		return checkUnaryCtx(c, d128_exp2_ctx)
 	case "d128_exp10_ctx":
 		return checkUnaryCtx(c, d128_exp10_ctx)
 	case "d128_ln_ctx":
 		return checkUnaryCtx(c, d128_ln_ctx)
+	case "d128_log2_ctx":
+		return checkUnaryCtx(c, d128_log2_ctx)
 	case "d128_log10_ctx":
 		return checkUnaryCtx(c, d128_log10_ctx)
 	case "d128_lnp1_ctx":
@@ -375,8 +379,16 @@ func dispatch(c *rosettaCase) (outcome, string) {
 		return checkUnaryCtx(c, d128_log10p1_ctx)
 	case "d128_expm1_ctx":
 		return checkUnaryCtx(c, d128_expm1_ctx)
+	case "d128_exp2m1_ctx":
+		return checkUnaryCtx(c, d128_exp2m1_ctx)
 	case "d128_exp10m1_ctx":
 		return checkUnaryCtx(c, d128_exp10m1_ctx)
+	case "d128_rsqrt_ctx":
+		return checkUnaryCtx(c, d128_rsqrt_ctx)
+	case "d128_hypot_ctx":
+		return checkBinaryCtx(c, d128_hypot_ctx)
+	case "d128_powr_ctx":
+		return checkBinaryCtx(c, d128_powr_ctx)
 	case "d128_pow_ctx":
 		return checkBinaryCtx(c, d128_pow_ctx)
 	case "d128_pown_ctx":

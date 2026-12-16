@@ -1,5 +1,5 @@
-// exp, exp10, e^x - 1, 10^x - 1, ln, log10 and ln(1 + x) in its three bases in fixed
-// point, decimal128-c-libbid's method (src/bid128_exp.c and src/bid128_log.c): e^x as
+// exp, exp2, exp10, e^x - 1, 2^x - 1, 10^x - 1, ln, log2, log10 and ln(1 + x) in its three
+// bases in fixed point, decimal128-c-libbid's method (src/bid128_exp.c and src/bid128_log.c): e^x as
 // 10^k e^r with e^r from tables and a short series in 192 bits, ln x as k ln 10 + e ln 2
 // + ln(1 + v) from tables and a short series in 256 bits. The error is far below a unit
 // in the last place, so it decides the rounding of nearly every result.
@@ -10,9 +10,10 @@
 // divideByLn10 (src/bid128_log.c); d128bid_fixed_decimal and d128bid_fixed_round
 // (src/bid_fixed.c). Where c-libbid goes on to its 512-bit series or its wide path, or
 // nudges a short number, these return false and the caller's multiple-precision path
-// decides. 10^x - 1 and the logs of 1 + x in bases 2 and 10, which c-libbid does not
-// have, are its e^x - 1 on x ln 10 and its ln(1 + x) divided as its log2 and log10
-// divide ln x.
+// decides. 2^x is d128bid_exp2 (src/bid128_exp.c, 7180e91) without its whole numbers,
+// which the caller takes. 2^x - 1, 10^x - 1 and the logs of 1 + x in bases 2 and 10,
+// which c-libbid does not have, are its e^x - 1 on x ln 2 and x ln 10 and its ln(1 + x)
+// divided as its log2 and log10 divide ln x.
 //
 // Each returns the correctly rounded result with ok true, and its flags (inexact) in
 // ctxnull, when the fixed-point value decides the rounding. ok is false, with no result
@@ -242,7 +243,36 @@ func fixedPointExp10(x d128, rounding round, ctxnull *context) (d128, bool) {
 	return roundFixed(false, z, aboveHalf, e10, rounding, ctxnull), true
 }
 
-// MARK: - e^x - 1 and 10^x - 1
+// timesLn2 (C's timesLn2) sets o = o ln 2, o having 256 fraction bits and an integer
+// word. It is low by less than 2^-240.
+func timesLn2(o *[5]uint64) {
+	var p [9]uint64
+	wordsMultiply(p[:], o[:], const_FIXED_LN2[:])
+	copy(o[:], p[4:9])
+}
+
+// fixedPointExp2 (C's fixedPointExp2) returns 2^x for a finite nonzero x that is not a
+// whole number (the caller takes those: 2^n is pown).
+func fixedPointExp2(x d128, rounding round, ctxnull *context) (d128, bool) {
+	a := fixedOperandOf(x)
+	if a.sci > 4 || a.sci < -35 {
+		return d128{}, false
+	}
+	// |x| ln 2. It is low by less than 2^-240.
+	var o [5]uint64
+	toFixed(&o, a.c, a.q)
+	timesLn2(&o)
+	if o[4] > 14200 {
+		return d128{}, false
+	}
+	z, aboveHalf, e10, ok := expFixed(&o, a.neg, 0, false, 74)
+	if !ok {
+		return d128{}, false
+	}
+	return roundFixed(false, z, aboveHalf, e10, rounding, ctxnull), true
+}
+
+// MARK: - e^x - 1, 2^x - 1 and 10^x - 1
 
 // timesLn10 (C's timesLn10) sets o = o ln 10, o having 256 fraction bits and an integer
 // word. It is low by less than 2^-240.
@@ -293,12 +323,12 @@ func expMinusOneNear0(neg bool, p []uint64, sh int, guess int, rounding round, c
 	return fixedRound(m[:], 192+g, guess, neg, 70, rounding, ctxnull)
 }
 
-// fixedPointExpMinusOne (C's fixedPointExpMinusOne) returns e^x - 1, or with isExp10
-// 10^x - 1, for a finite nonzero x.
-func fixedPointExpMinusOne(x d128, isExp10 bool, rounding round, ctxnull *context) (d128, bool) {
+// fixedPointExpMinusOne (C's fixedPointExpMinusOne) returns base^x - 1, for base
+// const_FIXED_POINT_BASE_E, _2 or _10, for a finite nonzero x.
+func fixedPointExpMinusOne(x d128, base int, rounding round, ctxnull *context) (d128, bool) {
 	a := fixedOperandOf(x)
 	maxSci := 4
-	if isExp10 {
+	if base == const_FIXED_POINT_BASE_10 {
 		maxSci = 3
 	}
 	if a.sci > maxSci || a.sci < -35 {
@@ -306,20 +336,27 @@ func fixedPointExpMinusOne(x d128, isExp10 bool, rounding round, ctxnull *contex
 	}
 	var o [5]uint64
 	toFixed(&o, a.c, a.q)
-	if isExp10 {
+	if base == const_FIXED_POINT_BASE_10 {
 		timesLn10(&o)
+	}
+	if base == const_FIXED_POINT_BASE_2 {
+		timesLn2(&o)
 	}
 	if o[4] == 0 && (o[3]>>48) == 0 {
 		// |u| below 2^-16, which makes x below 1, so q < 0: |x| = p / 2^sh exactly, and
-		// for 10^x - 1, |u| = |x| ln 10 = p (2 + const_FIXED_LN10) / 2^(sh + 256).
+		// for 2^x - 1 and 10^x - 1, |u| = |x| ln base = p (ln base) / 2^(sh + 256),
+		// const_FIXED_LN2 being ln 2 and const_FIXED_LN10 ln 10 - 2.
 		var p [7]uint64
 		sh := wordsDecimal(&p, a.c, a.q)
-		if !isExp10 {
+		if base == const_FIXED_POINT_BASE_E {
 			return expMinusOneNear0(a.neg, p[:], sh, a.sci, rounding, ctxnull)
 		}
-		ln10 := [5]uint64{const_FIXED_LN10[0], const_FIXED_LN10[1], const_FIXED_LN10[2], const_FIXED_LN10[3], 2}
+		ln := [5]uint64{const_FIXED_LN2[0], const_FIXED_LN2[1], const_FIXED_LN2[2], const_FIXED_LN2[3], 0}
+		if base == const_FIXED_POINT_BASE_10 {
+			ln = [5]uint64{const_FIXED_LN10[0], const_FIXED_LN10[1], const_FIXED_LN10[2], const_FIXED_LN10[3], 2}
+		}
 		var w [12]uint64
-		wordsMultiply(w[:], p[:], ln10[:])
+		wordsMultiply(w[:], p[:], ln[:])
 		return expMinusOneNear0(a.neg, w[:], sh+256, a.sci, rounding, ctxnull)
 	}
 	if (a.neg && o[4] >= 85) || (!a.neg && o[4] >= 77) {
