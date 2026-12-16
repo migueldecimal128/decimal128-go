@@ -9,6 +9,9 @@ import "math/bits"
 // loses its d lowest digits and is rounded in the direction (any but
 // ROUND_05_UP), and the result takes y's exponent and x's sign.
 //
+// A one-word coefficient with d <= 19 is divided as the one-word entry divides
+// it, every other by the exact 128-bit reciprocal division.
+//
 // Nothing else can happen. The quotient is below 10^(34-d) <= 10^33, so the
 // rounded coefficient is below 10^34 and needs no trimming, and qTarget is the
 // exponent of a valid operand, so the result cannot overflow or underflow:
@@ -24,9 +27,10 @@ func quantizeCoarser_ctxnull(x d128, qTarget, d int, rounding round, ctxnull *co
 	c0, c1 := uint64(x.ubdLo64), uint64(d128_hi49(x))
 	var q0, q1, r0, r1, h0, h1 uint64
 	if c1 == 0 && d <= 19 {
-		// One word: the hardware divide.
+		// One word: the one-word entry's reciprocal multiply.
 		p := uint64(pow10_128_dw0(d))
-		q0 = c0 / p
+		hi, _ := bits.Mul64(c0>>uint(d), recip5_64_m(d))
+		q0 = hi >> recip5_64_s(d)
 		r0 = c0 - q0*p
 		h0 = p >> 1
 	} else {

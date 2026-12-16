@@ -141,6 +141,33 @@ func TestQuantizeCoarserMatchesGeneral(t *testing.T) {
 	}
 }
 
+// The coarser path's one-word branch: reached, with the one-word entry in
+// front, only below a target quantum of -6143. One-word coefficients up to
+// 2^64 - 1 (above 2^63 too) at every d in 1..19, against the general body.
+func TestQuantizeCoarserOneWordBelowEntry(t *testing.T) {
+	coeffs := []uint64{^uint64(0), ^uint64(0) - 1, 1 << 63, 1<<63 - 1, 10000000000000000000,
+		9999999999999999999, 15000000000000000000, 12345678901234567895, 5, 15, 25, 1, 0}
+	for _, c := range coeffs {
+		for d := 1; d <= 19; d++ {
+			for qy := -6176 + d; qy <= -6140; qy += 3 {
+				for _, neg := range []bool{false, true} {
+					x := d128Pack(neg, qy-d, int64(c), 0)
+					y := d128Pack(false, qy, 1, 0)
+					for rnd := round(0); rnd < const_ROUND_05_UP; rnd++ {
+						cg, cw := newContextRound(rnd), newContextRound(rnd)
+						got := d128_quantize_rnd_ctxnull(x, y, rnd, cg)
+						want := d128_quantize_general_ctxnull(x, y, rnd, cw)
+						if got != want || *cg.flags != *cw.flags {
+							t.Fatalf("quantize(%v, %v, rnd %d) = %v, general %v", d128_format(x, const_FORMAT_AUTO),
+								d128_format(y, const_FORMAT_AUTO), rnd, d128_format(got, const_FORMAT_AUTO), d128_format(want, const_FORMAT_AUTO))
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 var benchQuantizeSink d128
 
 // The mortgagemath row: a 34-digit product of a balance and a monthly rate,
