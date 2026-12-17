@@ -101,7 +101,7 @@ func rSqrtFnz(x d128, rounding round, ctxnull *context) d128 {
 	var sq [8]uint64
 	var rem [4]uint64
 	var b uint64
-	wordsMultiply(sq[:], s[:], s[:])
+	wordsSquare(sq[:], s[:])
 	for i := 0; i < 4; i++ {
 		rem[i], b = bits.Sub64(r[i], sq[i], b)
 	}

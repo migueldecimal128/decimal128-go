@@ -137,7 +137,7 @@ func hypotRootExact(r *[3]uint64, n *[6]uint64) bool {
 	wordsShiftRight(r[:], s[:], sh/2-1)
 	var p [6]uint64
 	for { // r is right, or off by one
-		wordsMultiply(p[:], r[:], r[:])
+		wordsSquare(p[:], r[:])
 		var b, any uint64
 		var e [6]uint64
 		for i := 0; i < 6; i++ {
@@ -208,8 +208,8 @@ func hypotFnzFnz(x, y d128, rounding round, ctxnull *context) d128 {
 	v := hypotTimesPow10(b, qb-e)
 	var p, s [6]uint64
 	var r [3]uint64
-	wordsMultiply(p[:], u[:3], u[:3])
-	wordsMultiply(s[:], v[:3], v[:3])
+	wordsSquare(p[:], u[:3])
+	wordsSquare(s[:], v[:3])
 	var c uint64
 	for i := 0; i < 6; i++ {
 		s[i], c = bits.Add64(p[i], s[i], c)
