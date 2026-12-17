@@ -60,6 +60,7 @@ var rosettaCanonical = map[string]string{
 	"d128_divide_ctx":           "divide",
 	"d128_exp10_ctx":            "d128_exp10_ctx",
 	"d128_exp_ctx":              "d128_exp_ctx",
+	"d128_exp2_ctx":             "d128_exp2_ctx",
 	"d128_expm1_ctx":            "d128_expm1_ctx",
 	"d128_fma_ctx":              "fma",
 	// Cairo `*-`, the fused a*b - c. Test-only: not a core or wrapper entry
@@ -67,6 +68,7 @@ var rosettaCanonical = map[string]string{
 	"d128_fms_ctx":                         "fms",
 	"d128_fromInt64":                       "from_int64",
 	"d128_fromUInt64":                      "from_uint64",
+	"d128_hypot_ctx":                       "d128_hypot_ctx",
 	"d128_ieeeClass":                       "class",
 	"d128_isEqual_ctx":                     "d128_isEqual_ctx",
 	"d128_isFinite":                        "d128_isFinite",
@@ -97,6 +99,7 @@ var rosettaCanonical = map[string]string{
 	"d128_isUnordered_ctx":                 "d128_isUnordered_ctx",
 	"d128_isZero":                          "d128_isZero",
 	"d128_log_ctx":                         "d128_log_ctx",
+	"d128_log2_ctx":                        "d128_log2_ctx",
 	"d128_logp1_ctx":                       "d128_logp1_ctx",
 	"d128_log10_ctx":                       "d128_log10_ctx",
 	"d128_logB_ctxnull":                    "logb",
