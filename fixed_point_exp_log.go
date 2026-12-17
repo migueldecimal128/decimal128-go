@@ -89,6 +89,24 @@ func fixedMultiply(a, b *fixedPoint192) fixedPoint192 {
 	return fixedPoint192{r3, lo, hi}
 }
 
+// fixedSquare (C's f3_sqr) returns the high 192 bits of a * a: the products of two
+// different words, doubled, and the squares of the words.
+func fixedSquare(a *fixedPoint192) fixedPoint192 {
+	h, c1 := bits.Mul64(a[0], a[1])
+	h, c2 := multiplyAddAdd(a[0], a[2], h, 0)
+	c4, c3 := multiplyAddAdd(a[1], a[2], h, 0)
+	s0h, _ := bits.Mul64(a[0], a[0])
+	s1h, s1l := bits.Mul64(a[1], a[1])
+	s2h, s2l := bits.Mul64(a[2], a[2])
+	var r fixedPoint192
+	_, c := bits.Add64(c1<<1, s0h, 0)
+	_, c = bits.Add64((c2<<1)|(c1>>63), s1l, c)
+	r[0], c = bits.Add64((c3<<1)|(c2>>63), s1h, c)
+	r[1], c = bits.Add64((c4<<1)|(c3>>63), s2l, c)
+	r[2] = s2h + (c4 >> 63) + c
+	return r
+}
+
 // multiplyHigh128 (C's mulhi128) returns the high 128 bits of a * b.
 func multiplyHigh128(a, b unsignedInt128) unsignedInt128 {
 	xh, xl := bits.Mul64(a.lo, b.hi)

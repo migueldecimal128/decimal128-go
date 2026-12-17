@@ -48,6 +48,72 @@ func (d Decimal128) Acosh() Decimal128 { return Decimal128{d128_acosh_tte(d.core
 // (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
 func (d Decimal128) Atanh() Decimal128 { return Decimal128{d128_atanh_tte(d.core)} }
 
+// Sin returns the sine of this value, in radians, rounded ties-to-even (IEEE 754 `sin`).
+// Correctly rounded in every rounding direction.
+func (d Decimal128) Sin() Decimal128 { return Decimal128{d128_sin_tte(d.core)} }
+
+// Cos returns the cosine of this value, in radians, rounded ties-to-even (IEEE 754
+// `cos`). Correctly rounded in every rounding direction.
+func (d Decimal128) Cos() Decimal128 { return Decimal128{d128_cos_tte(d.core)} }
+
+// Tan returns the tangent of this value, in radians, rounded ties-to-even (IEEE 754
+// `tan`). Correctly rounded in every rounding direction.
+func (d Decimal128) Tan() Decimal128 { return Decimal128{d128_tan_tte(d.core)} }
+
+// SinPi returns sin(pi d), d in half-revolutions, rounded ties-to-even (IEEE 754
+// `sinPi`). Correctly rounded in every rounding direction.
+func (d Decimal128) SinPi() Decimal128 { return Decimal128{d128_sinPi_tte(d.core)} }
+
+// CosPi returns cos(pi d), d in half-revolutions, rounded ties-to-even (IEEE 754
+// `cosPi`). Correctly rounded in every rounding direction.
+func (d Decimal128) CosPi() Decimal128 { return Decimal128{d128_cosPi_tte(d.core)} }
+
+// TanPi returns tan(pi d), d in half-revolutions, rounded ties-to-even (IEEE 754
+// `tanPi`). At an odd multiple of 1/2 it yields ±inf (`FlagDivisionByZero`). Correctly
+// rounded in every rounding direction.
+func (d Decimal128) TanPi() Decimal128 { return Decimal128{d128_tanPi_tte(d.core)} }
+
+// Asin returns the arcsine, in radians, rounded ties-to-even (IEEE 754 `asin`). Outside
+// [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded in every rounding
+// direction.
+func (d Decimal128) Asin() Decimal128 { return Decimal128{d128_asin_tte(d.core)} }
+
+// Acos returns the arccosine, in radians, rounded ties-to-even (IEEE 754 `acos`).
+// Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded in every
+// rounding direction.
+func (d Decimal128) Acos() Decimal128 { return Decimal128{d128_acos_tte(d.core)} }
+
+// Atan returns the arctangent, in radians, rounded ties-to-even (IEEE 754 `atan`).
+// Correctly rounded in every rounding direction.
+func (d Decimal128) Atan() Decimal128 { return Decimal128{d128_atan_tte(d.core)} }
+
+// AsinPi returns the arcsine, in half-revolutions, rounded ties-to-even (IEEE 754
+// `asinPi`). Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded
+// in every rounding direction.
+func (d Decimal128) AsinPi() Decimal128 { return Decimal128{d128_asinPi_tte(d.core)} }
+
+// AcosPi returns the arccosine, in half-revolutions, rounded ties-to-even (IEEE 754
+// `acosPi`). Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded
+// in every rounding direction.
+func (d Decimal128) AcosPi() Decimal128 { return Decimal128{d128_acosPi_tte(d.core)} }
+
+// AtanPi returns the arctangent, in half-revolutions, rounded ties-to-even (IEEE 754
+// `atanPi`). Correctly rounded in every rounding direction.
+func (d Decimal128) AtanPi() Decimal128 { return Decimal128{d128_atanPi_tte(d.core)} }
+
+// Atan2 returns the angle of the point (`x`, d), in radians, rounded ties-to-even (IEEE
+// 754 `atan2(y, x)` with y = d). Correctly rounded in every rounding direction.
+func (d Decimal128) Atan2(x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2_tte(d.core, x.core)}
+}
+
+// Atan2Pi returns the angle of the point (`x`, d), in half-revolutions, rounded
+// ties-to-even (IEEE 754 `atan2Pi(y, x)` with y = d). Correctly rounded in every
+// rounding direction.
+func (d Decimal128) Atan2Pi(x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2Pi_tte(d.core, x.core)}
+}
+
 // Square returns this value squared (`d * d`), rounded ties-to-even.
 func (d Decimal128) Square() Decimal128 { return Decimal128{d128_square_tte(d.core)} }
 
@@ -223,6 +289,96 @@ func (c *Context) Acosh(x Decimal128) Decimal128 {
 // ±inf (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
 func (c *Context) Atanh(x Decimal128) Decimal128 {
 	return Decimal128{d128_atanh_ctx(x.core, c.core)}
+}
+
+// Sin returns the sine of `x`, in radians (IEEE 754 `sin`), flag-tracked through this
+// context. Correctly rounded in every rounding direction.
+func (c *Context) Sin(x Decimal128) Decimal128 {
+	return Decimal128{d128_sin_ctx(x.core, c.core)}
+}
+
+// Cos returns the cosine of `x`, in radians (IEEE 754 `cos`), flag-tracked through this
+// context. Correctly rounded in every rounding direction.
+func (c *Context) Cos(x Decimal128) Decimal128 {
+	return Decimal128{d128_cos_ctx(x.core, c.core)}
+}
+
+// Tan returns the tangent of `x`, in radians (IEEE 754 `tan`), flag-tracked through this
+// context. Correctly rounded in every rounding direction.
+func (c *Context) Tan(x Decimal128) Decimal128 {
+	return Decimal128{d128_tan_ctx(x.core, c.core)}
+}
+
+// SinPi returns sin(pi x), `x` in half-revolutions (IEEE 754 `sinPi`), flag-tracked
+// through this context. Correctly rounded in every rounding direction.
+func (c *Context) SinPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_sinPi_ctx(x.core, c.core)}
+}
+
+// CosPi returns cos(pi x), `x` in half-revolutions (IEEE 754 `cosPi`), flag-tracked
+// through this context. Correctly rounded in every rounding direction.
+func (c *Context) CosPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_cosPi_ctx(x.core, c.core)}
+}
+
+// TanPi returns tan(pi x), `x` in half-revolutions (IEEE 754 `tanPi`), flag-tracked
+// through this context. At an odd multiple of 1/2 it yields ±inf (`FlagDivisionByZero`).
+// Correctly rounded in every rounding direction.
+func (c *Context) TanPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_tanPi_ctx(x.core, c.core)}
+}
+
+// Asin returns the arcsine of `x`, in radians (IEEE 754 `asin`), flag-tracked through
+// this context. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly
+// rounded in every rounding direction.
+func (c *Context) Asin(x Decimal128) Decimal128 {
+	return Decimal128{d128_asin_ctx(x.core, c.core)}
+}
+
+// Acos returns the arccosine of `x`, in radians (IEEE 754 `acos`), flag-tracked through
+// this context. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly
+// rounded in every rounding direction.
+func (c *Context) Acos(x Decimal128) Decimal128 {
+	return Decimal128{d128_acos_ctx(x.core, c.core)}
+}
+
+// Atan returns the arctangent of `x`, in radians (IEEE 754 `atan`), flag-tracked through
+// this context. Correctly rounded in every rounding direction.
+func (c *Context) Atan(x Decimal128) Decimal128 {
+	return Decimal128{d128_atan_ctx(x.core, c.core)}
+}
+
+// AsinPi returns the arcsine of `x`, in half-revolutions (IEEE 754 `asinPi`),
+// flag-tracked through this context. Outside [-1, 1] it yields NaN
+// (`FlagInvalidOperation`). Correctly rounded in every rounding direction.
+func (c *Context) AsinPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_asinPi_ctx(x.core, c.core)}
+}
+
+// AcosPi returns the arccosine of `x`, in half-revolutions (IEEE 754 `acosPi`),
+// flag-tracked through this context. Outside [-1, 1] it yields NaN
+// (`FlagInvalidOperation`). Correctly rounded in every rounding direction.
+func (c *Context) AcosPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_acosPi_ctx(x.core, c.core)}
+}
+
+// AtanPi returns the arctangent of `x`, in half-revolutions (IEEE 754 `atanPi`),
+// flag-tracked through this context. Correctly rounded in every rounding direction.
+func (c *Context) AtanPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_atanPi_ctx(x.core, c.core)}
+}
+
+// Atan2 returns the angle of the point (`x`, `y`), in radians (IEEE 754 `atan2(y, x)`),
+// flag-tracked through this context. Correctly rounded in every rounding direction.
+func (c *Context) Atan2(y, x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2_ctx(y.core, x.core, c.core)}
+}
+
+// Atan2Pi returns the angle of the point (`x`, `y`), in half-revolutions (IEEE 754
+// `atan2Pi(y, x)`), flag-tracked through this context. Correctly rounded in every
+// rounding direction.
+func (c *Context) Atan2Pi(y, x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2Pi_ctx(y.core, x.core, c.core)}
 }
 
 // Square returns `x^2` (`x * x`), rounded and flag-tracked through this
@@ -423,6 +579,96 @@ func (r Rounding) Acosh(x Decimal128) Decimal128 {
 // (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
 func (r Rounding) Atanh(x Decimal128) Decimal128 {
 	return Decimal128{d128_atanh_rnd(x.core, r.core())}
+}
+
+// Sin returns the sine of `x`, in radians (IEEE 754 `sin`), rounded in this direction.
+// Correctly rounded in every rounding direction.
+func (r Rounding) Sin(x Decimal128) Decimal128 {
+	return Decimal128{d128_sin_rnd(x.core, r.core())}
+}
+
+// Cos returns the cosine of `x`, in radians (IEEE 754 `cos`), rounded in this direction.
+// Correctly rounded in every rounding direction.
+func (r Rounding) Cos(x Decimal128) Decimal128 {
+	return Decimal128{d128_cos_rnd(x.core, r.core())}
+}
+
+// Tan returns the tangent of `x`, in radians (IEEE 754 `tan`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) Tan(x Decimal128) Decimal128 {
+	return Decimal128{d128_tan_rnd(x.core, r.core())}
+}
+
+// SinPi returns sin(pi x), `x` in half-revolutions (IEEE 754 `sinPi`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) SinPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_sinPi_rnd(x.core, r.core())}
+}
+
+// CosPi returns cos(pi x), `x` in half-revolutions (IEEE 754 `cosPi`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) CosPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_cosPi_rnd(x.core, r.core())}
+}
+
+// TanPi returns tan(pi x), `x` in half-revolutions (IEEE 754 `tanPi`), rounded in this
+// direction. At an odd multiple of 1/2 it yields ±inf (`FlagDivisionByZero`). Correctly
+// rounded in every rounding direction.
+func (r Rounding) TanPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_tanPi_rnd(x.core, r.core())}
+}
+
+// Asin returns the arcsine of `x`, in radians (IEEE 754 `asin`), rounded in this
+// direction. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded
+// in every rounding direction.
+func (r Rounding) Asin(x Decimal128) Decimal128 {
+	return Decimal128{d128_asin_rnd(x.core, r.core())}
+}
+
+// Acos returns the arccosine of `x`, in radians (IEEE 754 `acos`), rounded in this
+// direction. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly rounded
+// in every rounding direction.
+func (r Rounding) Acos(x Decimal128) Decimal128 {
+	return Decimal128{d128_acos_rnd(x.core, r.core())}
+}
+
+// Atan returns the arctangent of `x`, in radians (IEEE 754 `atan`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) Atan(x Decimal128) Decimal128 {
+	return Decimal128{d128_atan_rnd(x.core, r.core())}
+}
+
+// AsinPi returns the arcsine of `x`, in half-revolutions (IEEE 754 `asinPi`), rounded in
+// this direction. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly
+// rounded in every rounding direction.
+func (r Rounding) AsinPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_asinPi_rnd(x.core, r.core())}
+}
+
+// AcosPi returns the arccosine of `x`, in half-revolutions (IEEE 754 `acosPi`), rounded
+// in this direction. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`). Correctly
+// rounded in every rounding direction.
+func (r Rounding) AcosPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_acosPi_rnd(x.core, r.core())}
+}
+
+// AtanPi returns the arctangent of `x`, in half-revolutions (IEEE 754 `atanPi`), rounded
+// in this direction. Correctly rounded in every rounding direction.
+func (r Rounding) AtanPi(x Decimal128) Decimal128 {
+	return Decimal128{d128_atanPi_rnd(x.core, r.core())}
+}
+
+// Atan2 returns the angle of the point (`x`, `y`), in radians (IEEE 754 `atan2(y, x)`),
+// rounded in this direction. Correctly rounded in every rounding direction.
+func (r Rounding) Atan2(y, x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2_rnd(y.core, x.core, r.core())}
+}
+
+// Atan2Pi returns the angle of the point (`x`, `y`), in half-revolutions (IEEE 754
+// `atan2Pi(y, x)`), rounded in this direction. Correctly rounded in every rounding
+// direction.
+func (r Rounding) Atan2Pi(y, x Decimal128) Decimal128 {
+	return Decimal128{d128_atan2Pi_rnd(y.core, x.core, r.core())}
 }
 
 // FMA returns `a * b + c` (fused multiply-add) with a single rounding in this
