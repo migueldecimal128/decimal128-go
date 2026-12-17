@@ -10,7 +10,8 @@
 // divideByLn10 (src/bid128_log.c); d128bid_fixed_decimal and d128bid_fixed_round
 // (src/bid_fixed.c). Where c-libbid goes on to its 512-bit series or its wide path, or
 // nudges a short number, these return false and the caller's multiple-precision path
-// decides. 2^x is d128bid_exp2 (src/bid128_exp.c, 7180e91) without its whole numbers,
+// decides, except that the log of 1 + x nudges a tiny x as d128bid_log1p does
+// (d128bid_nudge, src/bid_wide.c). 2^x is d128bid_exp2 (src/bid128_exp.c, 7180e91) without its whole numbers,
 // which the caller takes. 2^x - 1, 10^x - 1 and the logs of 1 + x in bases 2 and 10,
 // which c-libbid does not have, are its e^x - 1 on x ln 2 and x ln 10 and its ln(1 + x)
 // divided as its log2 and log10 divide ln x.
@@ -92,6 +93,28 @@ func roundFixed(neg bool, z unsignedInt128, aboveHalf bool, e10 int, rounding ro
 	}
 	coeff := fromLoHi_128_64x64(int64(z.lo), int64(z.hi))
 	return finalize_128_ctxnull(neg, e10, coeff, residue, rounding, ctxnull)
+}
+
+// fixedNudge (C's fixedNudge) returns a result very slightly above (or, when !above,
+// below) c * 10^q in magnitude, by less than a tenth of a unit in the 34th digit:
+// d128bid_nudge (decimal128-c-libbid src/bid_wide.c).
+func fixedNudge(neg bool, c unsignedInt128, q int, above bool, rounding round, ctxnull *context) d128 {
+	pad := 34 - digitLen_u128(c.lo, c.hi)
+	for k := pad; k > 0; k -= 19 { // c * 10^pad < 10^34, so no step overflows
+		t := p10lo(min(k, 19))
+		hi, lo := bits.Mul64(c.lo, t)
+		c = unsignedInt128{lo: lo, hi: hi + c.hi*t}
+	}
+	q -= pad
+	if above {
+		return roundFixed(neg, c, false, q, rounding, ctxnull)
+	}
+	// 10^33 less a little is 10^34 - 1 tenths and a little
+	if c == powerOfTen128(33) {
+		c = powerOfTen128(34)
+		q--
+	}
+	return roundFixed(neg, subtractUnsigned128(c, unsignedInt128{lo: 1}), true, q, rounding, ctxnull)
 }
 
 // fixedRound (C's fixedRound) is fixedDecimal, then rounded.
@@ -546,8 +569,11 @@ func fixedPointLog(x d128, base int, rounding round, ctxnull *context) (d128, bo
 // const_FIXED_POINT_BASE_*, for a finite nonzero x above -1.
 func fixedPointLogOnePlus(x d128, base int, rounding round, ctxnull *context) (d128, bool) {
 	a := fixedOperandOf(x)
-	if a.sci < -35 {
-		return d128{}, false
+	if a.sci < -35 { // ln(1 + x) is x - x^2 / 2: x nudged; in base 2 or 10 it is not
+		if base != const_FIXED_POINT_BASE_E {
+			return d128{}, false
+		}
+		return fixedNudge(a.neg, a.c, a.q, a.neg, rounding, ctxnull), true
 	}
 	q := a.q
 	w := [7]uint64{a.c.lo, a.c.hi} // 1 + x = w * 10^q, exactly
