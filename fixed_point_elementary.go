@@ -96,8 +96,9 @@ func roundFixed(neg bool, z unsignedInt128, aboveHalf bool, e10 int, rounding ro
 }
 
 // fixedNudge (C's fixedNudge) returns a result very slightly above (or, when !above,
-// below) c * 10^q in magnitude, by less than a tenth of a unit in the 34th digit:
-// d128bid_nudge (decimal128-c-libbid src/bid_wide.c).
+// below) c * 10^q in magnitude, c nonzero, by less than a tenth of a unit in the 34th
+// digit, rounded (inexact): for an f(x) that differs from x, or from 1, by far less than
+// that. d128bid_nudge (decimal128-c-libbid src/bid_wide.c).
 func fixedNudge(neg bool, c unsignedInt128, q int, above bool, rounding round, ctxnull *context) d128 {
 	pad := 34 - digitLen_u128(c.lo, c.hi)
 	for k := pad; k > 0; k -= 19 { // c * 10^pad < 10^34, so no step overflows

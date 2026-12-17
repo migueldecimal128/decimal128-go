@@ -28,5 +28,6 @@ const (
 	causePowerOfNegBaseNonIntegerExponent
 	causeRootnBadArgs
 	causeCompoundXLtNegOne
+	causeOutsideDomain // e.g. acosh(0.5), atanh(2)
 	causeOther
 )

@@ -22,6 +22,32 @@ func (d Decimal128) Hypot(other Decimal128) Decimal128 {
 	return Decimal128{d128_hypot_tte(d.core, other.core)}
 }
 
+// Sinh returns the hyperbolic sine, rounded ties-to-even (IEEE 754 `sinh`). Correctly
+// rounded in every rounding direction.
+func (d Decimal128) Sinh() Decimal128 { return Decimal128{d128_sinh_tte(d.core)} }
+
+// Cosh returns the hyperbolic cosine, rounded ties-to-even (IEEE 754 `cosh`). Correctly
+// rounded in every rounding direction.
+func (d Decimal128) Cosh() Decimal128 { return Decimal128{d128_cosh_tte(d.core)} }
+
+// Tanh returns the hyperbolic tangent, rounded ties-to-even (IEEE 754 `tanh`).
+// Correctly rounded in every rounding direction.
+func (d Decimal128) Tanh() Decimal128 { return Decimal128{d128_tanh_tte(d.core)} }
+
+// Asinh returns the inverse hyperbolic sine, rounded ties-to-even (IEEE 754 `asinh`).
+// Correctly rounded in every rounding direction.
+func (d Decimal128) Asinh() Decimal128 { return Decimal128{d128_asinh_tte(d.core)} }
+
+// Acosh returns the inverse hyperbolic cosine, rounded ties-to-even (IEEE 754 `acosh`).
+// Below 1 it yields NaN (`FlagInvalidOperation`). Correctly rounded in every rounding
+// direction.
+func (d Decimal128) Acosh() Decimal128 { return Decimal128{d128_acosh_tte(d.core)} }
+
+// Atanh returns the inverse hyperbolic tangent, rounded ties-to-even (IEEE 754
+// `atanh`). Outside [-1, 1] it yields NaN (`FlagInvalidOperation`); at ±1, ±inf
+// (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
+func (d Decimal128) Atanh() Decimal128 { return Decimal128{d128_atanh_tte(d.core)} }
+
 // Square returns this value squared (`d * d`), rounded ties-to-even.
 func (d Decimal128) Square() Decimal128 { return Decimal128{d128_square_tte(d.core)} }
 
@@ -159,6 +185,44 @@ func (c *Context) RSqrt(x Decimal128) Decimal128 {
 // context. Correctly rounded in every rounding direction.
 func (c *Context) Hypot(x, y Decimal128) Decimal128 {
 	return Decimal128{d128_hypot_ctx(x.core, y.core, c.core)}
+}
+
+// Sinh returns the hyperbolic sine of `x` (IEEE 754 `sinh`), flag-tracked through this
+// context. Correctly rounded in every rounding direction.
+func (c *Context) Sinh(x Decimal128) Decimal128 {
+	return Decimal128{d128_sinh_ctx(x.core, c.core)}
+}
+
+// Cosh returns the hyperbolic cosine of `x` (IEEE 754 `cosh`), flag-tracked through
+// this context. Correctly rounded in every rounding direction.
+func (c *Context) Cosh(x Decimal128) Decimal128 {
+	return Decimal128{d128_cosh_ctx(x.core, c.core)}
+}
+
+// Tanh returns the hyperbolic tangent of `x` (IEEE 754 `tanh`), flag-tracked through
+// this context. Correctly rounded in every rounding direction.
+func (c *Context) Tanh(x Decimal128) Decimal128 {
+	return Decimal128{d128_tanh_ctx(x.core, c.core)}
+}
+
+// Asinh returns the inverse hyperbolic sine of `x` (IEEE 754 `asinh`), flag-tracked
+// through this context. Correctly rounded in every rounding direction.
+func (c *Context) Asinh(x Decimal128) Decimal128 {
+	return Decimal128{d128_asinh_ctx(x.core, c.core)}
+}
+
+// Acosh returns the inverse hyperbolic cosine of `x` (IEEE 754 `acosh`), flag-tracked
+// through this context. Below 1 it yields NaN (`FlagInvalidOperation`). Correctly
+// rounded in every rounding direction.
+func (c *Context) Acosh(x Decimal128) Decimal128 {
+	return Decimal128{d128_acosh_ctx(x.core, c.core)}
+}
+
+// Atanh returns the inverse hyperbolic tangent of `x` (IEEE 754 `atanh`), flag-tracked
+// through this context. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`); at ±1,
+// ±inf (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
+func (c *Context) Atanh(x Decimal128) Decimal128 {
+	return Decimal128{d128_atanh_ctx(x.core, c.core)}
 }
 
 // Square returns `x^2` (`x * x`), rounded and flag-tracked through this
@@ -321,6 +385,44 @@ func (r Rounding) RSqrt(x Decimal128) Decimal128 {
 // Correctly rounded in every rounding direction.
 func (r Rounding) Hypot(x, y Decimal128) Decimal128 {
 	return Decimal128{d128_hypot_rnd(x.core, y.core, r.core())}
+}
+
+// Sinh returns the hyperbolic sine of `x` (IEEE 754 `sinh`), rounded in this direction.
+// Correctly rounded in every rounding direction.
+func (r Rounding) Sinh(x Decimal128) Decimal128 {
+	return Decimal128{d128_sinh_rnd(x.core, r.core())}
+}
+
+// Cosh returns the hyperbolic cosine of `x` (IEEE 754 `cosh`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) Cosh(x Decimal128) Decimal128 {
+	return Decimal128{d128_cosh_rnd(x.core, r.core())}
+}
+
+// Tanh returns the hyperbolic tangent of `x` (IEEE 754 `tanh`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) Tanh(x Decimal128) Decimal128 {
+	return Decimal128{d128_tanh_rnd(x.core, r.core())}
+}
+
+// Asinh returns the inverse hyperbolic sine of `x` (IEEE 754 `asinh`), rounded in this
+// direction. Correctly rounded in every rounding direction.
+func (r Rounding) Asinh(x Decimal128) Decimal128 {
+	return Decimal128{d128_asinh_rnd(x.core, r.core())}
+}
+
+// Acosh returns the inverse hyperbolic cosine of `x` (IEEE 754 `acosh`), rounded in
+// this direction. Below 1 it yields NaN (`FlagInvalidOperation`). Correctly rounded in
+// every rounding direction.
+func (r Rounding) Acosh(x Decimal128) Decimal128 {
+	return Decimal128{d128_acosh_rnd(x.core, r.core())}
+}
+
+// Atanh returns the inverse hyperbolic tangent of `x` (IEEE 754 `atanh`), rounded in
+// this direction. Outside [-1, 1] it yields NaN (`FlagInvalidOperation`); at ±1, ±inf
+// (`FlagDivisionByZero`). Correctly rounded in every rounding direction.
+func (r Rounding) Atanh(x Decimal128) Decimal128 {
+	return Decimal128{d128_atanh_rnd(x.core, r.core())}
 }
 
 // FMA returns `a * b + c` (fused multiply-add) with a single rounding in this
