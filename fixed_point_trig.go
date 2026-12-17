@@ -451,7 +451,7 @@ func fixedPointTrigNearZero(fn wideTrig, xneg bool, c unsignedInt128, q int, rou
 	// window can be 130, as for the hyperbolic functions near 0. It must be that wide for a
 	// short x, whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
 	x := widePow10(4, wideOf128(4, c), q)
-	x2 := wideMul(4, x, x)
+	x2 := wideSquare(4, x)
 	var v wideFloat
 	switch fn {
 	case const_WIDE_SIN:
@@ -706,7 +706,7 @@ func fixedPointArcNearZero(asin, neg bool, yc, xc unsignedInt128, q int, roundin
 	// 13 terms leave out below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R
 	// is above 244 and the window 130.
 	t := wideDiv(4, widePow10(4, wideOf128(4, yc), q), wideOf128(4, xc))
-	t2, one := wideMul(4, t, t), wideOf(4, 1)
+	t2, one := wideSquare(4, t), wideOf(4, 1)
 	var s wideFloat
 	if asin { // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
 		s = one

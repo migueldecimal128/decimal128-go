@@ -156,7 +156,7 @@ func atanhOverX(x2 wideFloat) wideFloat {
 // window can be 130. It must be that wide for a short x, whose first terms can be exact
 // in 34 digits: cosh 4E-16 = 1 + 8E-32 + 6.7E-64.
 func nearZero(fn wideHyperbolic, neg bool, x wideFloat, rounding round, ctxnull *context) (d128, bool) {
-	x2 := wideMul(4, x, x)
+	x2 := wideSquare(4, x)
 	var v wideFloat
 	switch fn {
 	case const_WIDE_SINH:
@@ -246,7 +246,7 @@ func lnBased(fn wideHyperbolic, neg bool, c unsignedInt128, q int, rounding roun
 		return nearZero(fn, neg, x, rounding, ctxnull)
 	}
 	if fn == const_WIDE_ASINH {
-		lnOfValue(wideAdd(4, x, wideSqrt(4, wideAdd(4, wideMul(4, x, x), one))), &s) // ln(|x| + sqrt(x^2 + 1))
+		lnOfValue(wideAdd(4, x, wideSqrt(4, wideAdd(4, wideSquare(4, x), one))), &s) // ln(|x| + sqrt(x^2 + 1))
 		return hyperbolicRoundLog(&s, false, neg, rounding, ctxnull)
 	}
 	// |x - 1|, exactly when q is from -34 to 0

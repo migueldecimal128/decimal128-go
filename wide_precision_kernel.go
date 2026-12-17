@@ -195,7 +195,7 @@ func wideExp(bn int, a wideFloat) wideFloat {
 		s = wideAdd(bn, wideOf(bn, 1), wideDivw(bn, wideMul(bn, s, r), uint64(n)))
 	}
 	for i := 0; i < 12; i++ {
-		s = wideMul(bn, s, s)
+		s = wideSquare(bn, s)
 	}
 	return wideScale(s, k)
 }
@@ -328,7 +328,7 @@ func wideHyperbolicAt(bn int, fn wideHyperbolic, neg bool, c unsignedInt128, q i
 			if fn == const_WIDE_ACOSH {
 				sq = wideMul(bn, less, wideAdd(bn, x, one))
 			} else {
-				sq = wideAdd(bn, wideMul(bn, x, x), one)
+				sq = wideAdd(bn, wideSquare(bn, x), one)
 			}
 			v = wideLn(bn, wideAdd(bn, x, wideSqrt(bn, sq)))
 		}
@@ -356,7 +356,7 @@ func widePrecisionHyperbolic(fn wideHyperbolic, neg bool, c unsignedInt128, q in
 
 // wideSin (C's sin) returns sin a, for 0 <= a <= pi/2.
 func wideSin(bn int, a wideFloat) wideFloat {
-	q, s := wideMul(bn, a, a), wideOf(bn, 1)
+	q, s := wideSquare(bn, a), wideOf(bn, 1)
 	for n := 12*bn + 12; n >= 1; n-- {
 		s = wideSub(bn, wideOf(bn, 1), wideDivw(bn, wideMul(bn, q, s), uint64(2*n*(2*n+1))))
 	}
@@ -468,7 +468,7 @@ func wideAtan(bn int, t wideFloat) wideFloat {
 	if wideIsZero(bn, &t) {
 		return y
 	}
-	q, s := wideMul(bn, t, t), wideOf(bn, 0) // t is below 2^-45
+	q, s := wideSquare(bn, t), wideOf(bn, 0) // t is below 2^-45
 	for n := 64*bn/(-2*t.e) + 2; n >= 0; n-- {
 		s = wideSub(bn, wideDivw(bn, wideOf(bn, 1), uint64(2*n+1)), wideMul(bn, q, s))
 	}

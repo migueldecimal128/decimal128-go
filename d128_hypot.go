@@ -116,7 +116,7 @@ func hypotRootExact(r *[3]uint64, n *[6]uint64) bool {
 	}
 	quarter := fixedPoint192{0, 0, uint64(1) << 62}
 	for i := 0; i < 2; i++ {
-		qq := fixedMultiply(&q, &q)
+		qq := fixedSquare(&q)
 		u := fixedMultiply(&qq, &a) // near 1/4
 		low := u[2] < quarter[2]
 		var t fixedPoint192

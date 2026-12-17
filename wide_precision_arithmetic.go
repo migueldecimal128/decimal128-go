@@ -86,6 +86,14 @@ func wideMul(bn int, a, b wideFloat) wideFloat {
 	return wideNorm(bn, p[:2*bn], a.e+b.e, a.neg != b.neg)
 }
 
+// wideSquare (C's sqr) returns a^2, the same as wideMul(bn, a, a): the exact square,
+// normalized.
+func wideSquare(bn int, a wideFloat) wideFloat {
+	var p [24]uint64
+	wordsSquare(p[:2*bn], a.w[:bn])
+	return wideNorm(bn, p[:2*bn], 2*a.e, false)
+}
+
 // wideMulw (C's mulw) returns a * m.
 func wideMulw(bn int, a wideFloat, m uint64) wideFloat {
 	var p [13]uint64
@@ -219,7 +227,7 @@ func widePow10(bn int, a wideFloat, j int) wideFloat {
 		if (n & 1) != 0 {
 			r = wideMul(bn, r, p)
 		}
-		p = wideMul(bn, p, p)
+		p = wideSquare(bn, p)
 	}
 	if j < 0 {
 		return wideDiv(bn, a, r)
@@ -236,7 +244,7 @@ func wideSqrt(bn int, a wideFloat) wideFloat {
 	a.e &= 1
 	r := wideOfDouble(bn, 1/math.Sqrt(wideToDouble(bn, a)))
 	for b := 50; b < 64*bn; b *= 2 {
-		t := wideSub(bn, wideOf(bn, 1), wideMul(bn, a, wideMul(bn, r, r)))
+		t := wideSub(bn, wideOf(bn, 1), wideMul(bn, a, wideSquare(bn, r)))
 		r = wideAdd(bn, r, wideScale(wideMul(bn, r, t), -1))
 	}
 	return wideScale(wideMul(bn, a, r), half)

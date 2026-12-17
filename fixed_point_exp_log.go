@@ -136,6 +136,33 @@ func wordsMultiply(r, a, b []uint64) {
 	}
 }
 
+// wordsSquare (C's words_sqr) sets r[0 : 2 len(a)] to a * a, as wordsMultiply(r, a, a)
+// gives it: the products of two different words once, doubled, then the squares of the
+// words.
+func wordsSquare(r, a []uint64) {
+	n := len(a)
+	r = r[:2*n]
+	clear(r)
+	for i := 0; i < n; i++ {
+		var c uint64
+		for j := i + 1; j < n; j++ {
+			c, r[i+j] = multiplyAddAdd(a[i], a[j], r[i+j], c)
+		}
+		r[i+n] = c
+	}
+	var top, c uint64
+	for i := range r {
+		w := r[i]
+		r[i] = (w << 1) | top
+		top = w >> 63
+	}
+	for i := 0; i < n; i++ {
+		hi, lo := bits.Mul64(a[i], a[i])
+		r[2*i], c = bits.Add64(r[2*i], lo, c)
+		r[2*i+1], c = bits.Add64(r[2*i+1], hi, c)
+	}
+}
+
 // wordsShiftRight (C's words_shr) sets r to a >> s, s >= 0.
 func wordsShiftRight(r, a []uint64, s int) {
 	ws, bs := s>>6, uint(s&63)
@@ -250,7 +277,7 @@ func expCore(o *[5]uint64, neg bool) (y fixedPoint192, kOut int, ok bool) {
 		ps := fixedMultiply(&p, &s)
 		p, _ = fixedAdd(&const_FIXED_FACT[n], &ps)
 	}
-	ss := fixedMultiply(&s, &s)
+	ss := fixedSquare(&s)
 	ssp := fixedMultiply(&ss, &p)
 	e, _ := fixedAdd(&s, &ssp)
 	// Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and y
@@ -403,7 +430,7 @@ func lnCore(v *fixedPoint192, s *[4]uint64) {
 		pz := fixedMultiply(&p, &z)
 		p = fixedSubtract(&const_FIXED_INV[n], &pz)
 	}
-	zz := fixedMultiply(&z, &z)
+	zz := fixedSquare(&z)
 	zzp := fixedMultiply(&zz, &p)
 	l := fixedSubtract(&z, &zzp)
 	addFraction(s, &l)
