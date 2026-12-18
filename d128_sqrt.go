@@ -67,6 +67,6 @@ func sqrtMagnitudeFnz_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 // True iff `s` is divisible by 10^4. Since `s` is always exactly 38 digits,
 // this holds exactly when its root reduces to <=34 significant digits.
 func isMultipleOfPow10_4(s u256) bool {
-	qr := u256DivRem128(s, u128{10000, 0})
-	return isZero_bool_128(qr.remDw0, qr.remDw1)
+	w := [4]uint64{uint64(s.dw0), uint64(s.dw1), uint64(s.dw2), uint64(s.dw3)}
+	return wordsRemPow10(w[:], 4) == 0
 }

@@ -464,6 +464,25 @@ func divideFloatByWord(a *wordArena, n int, x multiWordFloat, w uint64) multiWor
 	return z
 }
 
+// divideFloatByPowerOfTen (C's divideFloatByPowerOfTen) is divideFloatByWord(a, n, x,
+// 10^k), k from 0 to 19, with reciprocal multiplies in place of the divides: the same
+// quotient words.
+func divideFloatByPowerOfTen(a *wordArena, n int, x multiWordFloat, k int) multiWordFloat {
+	if len(x.words) == 0 {
+		return multiWordFloat{}
+	}
+	r := a.takeWords(n)
+	m := a.currentMark()
+	kw := max(n-len(x.words), 0) + 1
+	q := a.takeWords(len(x.words) + kw)
+	copyWords(q[kw:], x.words)
+	clear(q[:kw])
+	wordsDivPow10(q, k, 0)
+	z := normalizeIntoWords(r, q, x.binaryExponent-64*kw, x.negative)
+	a.releaseToMark(m)
+	return z
+}
+
 // shiftWordsLeft (Go's shlWords) sets r, which is zero and long enough, to w * 2^s.
 func shiftWordsLeft(r, w []uint64, s uint) {
 	ws, bs := int(s/64), s%64
@@ -571,11 +590,9 @@ func subtractFloats(a *wordArena, n int, x, y multiWordFloat) multiWordFloat {
 }
 
 // wordReciprocal (Go's reciprocal) returns floor((2^128-1)/d) - 2^64 for d with its
-// top bit set.
-func wordReciprocal(d uint64) uint64 {
-	v, _ := bits.Div64(^d, ^uint64(0), d)
-	return v
-}
+// top bit set: as in C, by Moller and Granlund's table seed and Newton steps, without the
+// 128/64 divide, a software routine on arm64.
+func wordReciprocal(d uint64) uint64 { return vReciprocal_64_64_mgNewton(d) }
 
 // divideByReciprocal (Go's divRecip) returns the quotient and remainder of hi*2^64 +
 // lo by d, whose top bit is set and whose reciprocal is inv, for hi < d.
@@ -803,6 +820,14 @@ func multiplyUnsigned128(a, b unsignedInt128) (unsignedInt128, bool) {
 func divideUnsigned128ByWord(a unsignedInt128, d uint64) (unsignedInt128, uint64) {
 	hi, r := a.hi/d, a.hi%d
 	lo, r := bits.Div64(r, a.lo, d)
+	return unsignedInt128{lo, hi}, r
+}
+
+// divideUnsigned128ByPowerOfTenWord (C's u128_divPow10) returns the quotient and
+// remainder of a by 10^k, k from 0 to 19: reciprocal multiplies, no divide.
+func divideUnsigned128ByPowerOfTenWord(a unsignedInt128, k int) (unsignedInt128, uint64) {
+	hi, r := udiv128Pow10(0, a.hi, k)
+	lo, r := udiv128Pow10(r, a.lo, k)
 	return unsignedInt128{lo, hi}, r
 }
 
@@ -1042,7 +1067,7 @@ func powerOfTenFloat(a *wordArena, n int, e int) multiWordFloat {
 	m0 := a.currentMark()
 	if u < 20 {
 		if e < 0 {
-			return a.releaseKeeping(m0, divideFloatByWord(a, n, floatFromWord(a, n, 1), p10lo(int(u))))
+			return a.releaseKeeping(m0, divideFloatByPowerOfTen(a, n, floatFromWord(a, n, 1), int(u)))
 		}
 		return floatFromWord(a, n, p10lo(int(u)))
 	}
@@ -1117,7 +1142,7 @@ func floatFromDecimal(a *wordArena, n int, neg bool, c unsignedInt128, e int) mu
 	case e > 0 && e < 20:
 		v = multiplyFloatByWord(a, n, v, p10lo(e))
 	case e < 0 && -e < 20:
-		v = divideFloatByWord(a, n, v, p10lo(-e))
+		v = divideFloatByPowerOfTen(a, n, v, -e)
 	case e > 0 && e <= maxExactPowerOfTen:
 		v = multiplyFloats(a, n, v, exactPowerOfTenFloat(a, e))
 	case e < 0 && -e <= maxExactPowerOfTen:
@@ -1889,7 +1914,7 @@ func divideUnsigned128ByPowerOfTen(a unsignedInt128, k int) (unsignedInt128, boo
 	for k > 0 {
 		j := min(k, 19)
 		var r uint64
-		a, r = divideUnsigned128ByWord(a, p10lo(j))
+		a, r = divideUnsigned128ByPowerOfTenWord(a, j)
 		exact = exact && r == 0
 		k -= j
 	}

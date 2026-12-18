@@ -194,7 +194,7 @@ func fixedPointTrigPi(fn wideTrigPi, neg bool, n unsignedInt128, k int, a int, r
 		}
 		// pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little
 		// below, tan a little above
-		v := wideDivw(4, wideScale(wideMul(4, wideLoad(4, &const_WIDE_PI, 2), wideOf128(4, n)), -a), 100)
+		v := wideDivPow10w(4, wideScale(wideMul(4, wideLoad(4, &const_WIDE_PI, 2), wideOf128(4, n)), -a), 2)
 		return trigRoundValue(v, 2-k, 130, neg, rounding, ctxnull)
 	}
 	var o [7]uint64
@@ -283,13 +283,12 @@ func trigPiOfWords(fn wideTrigPi, neg bool, o []uint64, sh int, rel int, roundin
 // rounded down, is odd: k from 1 to 34, c below 10^34.
 func fixedFractionOfTen(c unsignedInt128, k int) (unsignedInt128, bool) {
 	t := p10lo(min(k, 19))
-	q, r := divideUnsigned128ByWord(c, t) // r is below t, so its low word is all of it
+	q, r := divideUnsigned128ByPowerOfTenWord(c, min(k, 19))
 	if k <= 19 {
 		return unsignedInt128{lo: r}, (q.lo & 1) != 0
 	}
-	u := p10lo(k - 19)
-	q2 := q.lo / u // q is below 10^15
-	hi, lo := bits.Mul64(q.lo-q2*u, t)
+	q2, r2 := udiv128Pow10(0, q.lo, k-19) // q is below 10^15
+	hi, lo := bits.Mul64(r2, t)
 	var cy uint64
 	lo, cy = bits.Add64(lo, r, 0)
 	return unsignedInt128{lo: lo, hi: hi + cy}, (q2 & 1) != 0

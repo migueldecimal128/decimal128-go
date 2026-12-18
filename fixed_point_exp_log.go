@@ -5,7 +5,7 @@
 // decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
 // differs: it returns the digits, the exponent and whether the fraction is above a half,
 // which the caller rounds, instead of a BID value. toFixed and fixedUnitOverTen (and
-// C's u128_div64, which is divideUnsigned128ByWord here) are decimal128-c's.
+// C's u128_divPow10, which is divideUnsigned128ByPowerOfTenWord here) are decimal128-c's.
 //
 // In Go: C's unsigned __int128 values are unsignedInt128 (two words), and its
 // wraparound arithmetic on them is spelled out with math/bits; a fixedPoint192 (C's F3)
@@ -313,10 +313,10 @@ func toFixed(o *[5]uint64, c unsignedInt128, q int) {
 func fixedUnitOverTen(m int) unsignedInt128 {
 	a := unsignedInt128{lo: ^uint64(0), hi: ^uint64(0)}
 	if m > 19 {
-		a, _ = divideUnsigned128ByWord(a, p10lo(19))
+		a, _ = divideUnsigned128ByPowerOfTenWord(a, 19)
 		m -= 19
 	}
-	a, _ = divideUnsigned128ByWord(a, p10lo(m))
+	a, _ = divideUnsigned128ByPowerOfTenWord(a, m)
 	return a
 }
 

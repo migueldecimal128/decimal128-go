@@ -220,7 +220,7 @@ func hypotFnzFnz(x, y d128, rounding round, ctxnull *context) d128 {
 		// Back to the exponent 10^low, or as near as 34 digits allow
 		z := unsignedInt128{lo: r[0], hi: r[1]}
 		for e < low {
-			q10, rem := divideUnsigned128ByWord(z, 10)
+			q10, rem := divideUnsigned128ByPowerOfTenWord(z, 1)
 			if rem != 0 {
 				break
 			}
@@ -235,12 +235,7 @@ func hypotFnzFnz(x, y d128, rounding round, ctxnull *context) d128 {
 	}
 	for ; drop > 0; drop -= 18 {
 		step := min(drop, 18)
-		t := p10lo(step)
-		var rem uint64
-		for i := 2; i >= 0; i-- {
-			r[i], rem = bits.Div64(rem, r[i], t)
-		}
-		sticky |= rem
+		sticky |= wordsDivPow10(r[:3], step, 0)
 		e += step
 	}
 	res := const_RESIDUE_EXACT

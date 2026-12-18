@@ -125,8 +125,7 @@ func pownByExactPower(x d128, n int, rounding round, ctxnull *context) (d128, bo
 	// Without trailing zeros, the power has none either, so a power longer than the
 	// kept digits is never exact.
 	for {
-		high := coefficient[1] / 10
-		low, remainder := bits.Div64(coefficient[1]%10, coefficient[0], 10)
+		high, low, remainder := udiv128by64Pow10(coefficient[1], coefficient[0], 1)
 		if remainder != 0 {
 			break
 		}

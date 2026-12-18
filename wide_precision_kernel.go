@@ -397,14 +397,11 @@ func wideTurns(bn int, c unsignedInt128, q int, plusHalf bool) (d wideFloat, odd
 	}
 	wordsMultiply(w[:n+2], const_WIDE_INV_PI[const_WIDE_INV_PI_WORDS-n:], cw[:])
 	for ; q < 0; q += 19 {
-		t := p10lo(19)
+		t := 19
 		if q > -19 {
-			t = p10lo(-q)
+			t = -q
 		}
-		var r uint64
-		for i := n + 1; i >= 0; i-- {
-			w[i], r = bits.Div64(r, w[i], t)
-		}
+		wordsDivPow10(w[:n+2], t, 0)
 		if q > -19 {
 			break
 		}

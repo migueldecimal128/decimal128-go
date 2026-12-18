@@ -62,12 +62,7 @@ func rSqrtWordCount(w []uint64) int {
 // rSqrtMultipleOfPow10 (C's multipleOfPow10) reports whether w is a multiple of 10^k, k
 // at most 19.
 func rSqrtMultipleOfPow10(w []uint64, k int) bool {
-	d := p10lo(k)
-	var rem uint64
-	for i := len(w) - 1; i >= 0; i-- {
-		_, rem = bits.Div64(rem, w[i], d)
-	}
-	return rem == 0
+	return wordsRemPow10(w, k) == 0
 }
 
 func rSqrtFnz(x d128, rounding round, ctxnull *context) d128 {

@@ -120,10 +120,11 @@ func dpd128Encode(d d128) u128 {
 	var binLo int64
 
 	if dlen > 18 {
-		qr := divRem_q128r64_128x64(coeff.dw0, coeff.dw1, const_TEN_POW_18_U64)
-		binLo = qr.remDw0
-		verify("", func() bool { return qr.quotDw1 == 0 })
-		binHi := qr.quotDw0
+		// The coefficient is below 10^34, so its high word is below 10^18 and the quotient
+		// fits one word.
+		q18, rem18 := udiv128Pow10(uint64(coeff.dw1), uint64(coeff.dw0), 18)
+		binLo = int64(rem18)
+		binHi := int64(q18)
 		if ucmp_int_64x64(binHi, const_TEN_POW_15_U64) >= 0 {
 			tt := udiv_64_64x64(binHi, const_TEN_POW_15_U64)
 			binHi = binHi - (tt * const_TEN_POW_15_U64)

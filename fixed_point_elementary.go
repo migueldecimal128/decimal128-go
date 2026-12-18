@@ -180,7 +180,7 @@ func wholeNumber(c unsignedInt128, q int) (uint64, bool) {
 	}
 	for k := -q; k > 0; { // c / 10^-q, 19 digits at a time, while nothing is left over
 		step := min(k, 19)
-		quotient, r := divideUnsigned128ByWord(c, p10lo(step))
+		quotient, r := divideUnsigned128ByPowerOfTenWord(c, step)
 		if r != 0 {
 			return 0, false
 		}

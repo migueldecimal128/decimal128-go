@@ -65,7 +65,7 @@ func arcQuotient(yc unsignedInt128, yq int, xc unsignedInt128, xq int) (z unsign
 	ny := 0
 	for t := yc; !isZeroUnsigned128(t); ny++ {
 		var r uint64
-		t, r = divideUnsigned128ByWord(t, 10)
+		t, r = divideUnsigned128ByPowerOfTenWord(t, 1)
 		digits[ny] = r
 	}
 	var r unsignedInt128

@@ -125,6 +125,15 @@ func wideDivw(bn int, a wideFloat, d uint64) wideFloat {
 	return wideNorm(bn, q[:bn+2], a.e, a.neg)
 }
 
+// wideDivPow10w (C's divPow10w) returns a / 10^k, k from 0 to 19: wideDivw by 10^k with
+// reciprocal multiplies, no divide.
+func wideDivPow10w(bn int, a wideFloat, k int) wideFloat {
+	var q [14]uint64
+	copy(q[2:bn+2], a.w[:bn])
+	wordsDivPow10(q[:bn+2], k, 0)
+	return wideNorm(bn, q[:bn+2], a.e, a.neg)
+}
+
 // wideNegate (C's negate).
 func wideNegate(a wideFloat) wideFloat {
 	a.neg = !a.neg
@@ -213,11 +222,11 @@ func widePow10(bn int, a wideFloat, j int) wideFloat {
 	}
 	if n <= 76 {
 		for ; n > 0; n -= 19 {
-			t := p10lo(min(n, 19))
+			t := min(n, 19)
 			if j < 0 {
-				a = wideDivw(bn, a, t)
+				a = wideDivPow10w(bn, a, t)
 			} else {
-				a = wideMulw(bn, a, t)
+				a = wideMulw(bn, a, p10lo(t))
 			}
 		}
 		return a
