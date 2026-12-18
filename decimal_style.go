@@ -21,6 +21,10 @@ const (
 	// StyleCoefficientExponent: raw cohort form, `coefficient * 10^qExp` --
 	// preserves exact internal state.
 	StyleCoefficientExponent
+	// StyleIntelLibbid: the text of Intel libbid's `bid128_to_string` -- the
+	// coefficient and exponent form with a sign always (`+123E-2`, `-0E+0`), and
+	// `+Inf`, `-Inf`, `+NaN`, `-NaN`, `+SNaN`, `-SNaN` with no NaN payload.
+	StyleIntelLibbid
 )
 
 // String returns a readable name for the style.
@@ -34,6 +38,8 @@ func (s Style) String() string {
 		return "Engineering"
 	case StyleCoefficientExponent:
 		return "CoefficientExponent"
+	case StyleIntelLibbid:
+		return "IntelLibbid"
 	default:
 		return "Style(?)"
 	}

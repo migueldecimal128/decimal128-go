@@ -2,7 +2,8 @@
 // are the canonical package-boundary values, consistent with the int-only Core
 // boundary: FORMAT_AUTO, the GDAS to-scientific form (plain when the exponent is <= 0
 // and the adjusted exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL;
-// FORMAT_ENGINEERING; and FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp.
+// FORMAT_ENGINEERING; FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp; and
+// FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string.
 //
 // In Go: renders directly into a heap-allocated string. `d128_formatInto` writes the
 // same bytes into a caller-supplied buffer of at least 64 bytes.
@@ -21,6 +22,7 @@ const (
 	const_FORMAT_EXPONENTIAL      = 1 // always exponential
 	const_FORMAT_ENGINEERING      = 2 // scientific, exponent a multiple of 3
 	const_FORMAT_COEFFICIENT_QEXP = 3 // raw coefficient × 10^qExp
+	const_FORMAT_INTEL_LIBBID     = 4 // bid128_to_string's text: +123E-2, +Inf, +NaN, +SNaN
 )
 
 func withStringBuffer(length int, f func(p unsafe.Pointer)) string {
@@ -177,12 +179,17 @@ func toDecimalPointString64(sign bool, u uint64, n int, f int) string {
 func d128ToString(x d128, formatStyle int) string {
 	if d128_isFIN(x) {
 		return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle)
+	} else if formatStyle == const_FORMAT_INTEL_LIBBID {
+		return toIntelLibbidNonFinite(x)
 	}
 	return toNonFiniteString(x)
 }
 
 // [Inf+, Inf-, NaN+, NaN-, sNaN+, sNaN-]
 var const_SPECIAL_VALUE_STRINGS = []string{"Infinity", "-Infinity", "NaN", "-NaN", "sNaN", "-sNaN"}
+
+// FORMAT_INTEL_LIBBID's non-finite values: a sign always, and no payload.
+var const_INTEL_LIBBID_SPECIAL_STRINGS = []string{"+Inf", "-Inf", "+NaN", "-NaN", "+SNaN", "-SNaN"}
 
 func toNonFiniteString(x d128) string {
 	signBit := d128_signBit(x)
@@ -235,6 +242,9 @@ func toFiniteString(sign bool, qExp int, coeff u128, formatStyle int) string {
 	}
 	if formatStyle == const_FORMAT_COEFFICIENT_QEXP {
 		return toCoefficientQExpString(sign, qExp, coeff, digitLen)
+	}
+	if formatStyle == const_FORMAT_INTEL_LIBBID {
+		return toIntelLibbidString(sign, qExp, coeff, digitLen)
 	}
 	if formatStyle != const_FORMAT_EXPONENTIAL {
 		if qExp == 0 {
@@ -479,6 +489,29 @@ func toCoefficientQExpString(sign bool, qExp int, coeff u128, digitLen int) stri
 		writeByte(ascii, i+1, expSignByte)
 		u64ToASCII(expDigitLen, int64(qExpAbs), ascii, i+2)
 	})
+}
+
+// FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
+// qExp form with a sign always, + or -.
+func toIntelLibbidString(sign bool, qExp int, coeff u128, digitLen int) string {
+	signText := "+"
+	if sign {
+		signText = "-"
+	}
+	return signText + toCoefficientQExpString(false, qExp, coeff, digitLen)
+}
+
+// FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A NaN's
+// payload is not shown, as bid128_to_string does not show it.
+func toIntelLibbidNonFinite(x d128) string {
+	signBit := d128_signBit(x)
+	index := 4
+	if d128_isINF(x) {
+		index = 0
+	} else if d128_isNotSNAN(x) {
+		index = 2
+	}
+	return const_INTEL_LIBBID_SPECIAL_STRINGS[index+signBit]
 }
 
 // ---- caller-buffer entry ----

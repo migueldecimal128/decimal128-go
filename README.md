@@ -152,7 +152,7 @@ x.ToInt64()            // truncate toward zero
 
 ```go
 x.String()                                  // GDAS scientific (fmt.Stringer)
-x.Text(decimal128.StyleEngineering)         // Automatic | Exponential | Engineering | CoefficientExponent
+x.Text(decimal128.StyleEngineering)         // Automatic | Exponential | Engineering | CoefficientExponent | IntelLibbid
 
 hi, lo := x.BID()                           // IEEE BID 128-bit interchange pattern
 x = decimal128.DecimalFromBID(hi, lo)

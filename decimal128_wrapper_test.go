@@ -105,6 +105,21 @@ func TestDecimal128WrapperFormatStyles(t *testing.T) {
 	if v.Text(StyleAutomatic) != "1500" || v.Text(StyleExponential) != "1.500E+3" || v.Text(StyleCoefficientExponent) != "1500E+0" {
 		t.Error("styles")
 	}
+	if v.Text(StyleIntelLibbid) != "+1500E+0" {
+		t.Error("Intel libbid")
+	}
+	if MustParse("-0.050").Text(StyleIntelLibbid) != "-50E-3" {
+		t.Error("Intel libbid negative")
+	}
+	if MustParse("-Infinity").Text(StyleIntelLibbid) != "-Inf" {
+		t.Error("Intel libbid infinity")
+	}
+	if MustParse("NaN12").Text(StyleIntelLibbid) != "+NaN" {
+		t.Error("Intel libbid NaN, no payload")
+	}
+	if MustParse("-sNaN").Text(StyleIntelLibbid) != "-SNaN" {
+		t.Error("Intel libbid sNaN")
+	}
 	// Engineering keeps a value within plain range as-is (it only forces an
 	// exponent — a multiple of 3 — once out of plain range).
 	if v.Text(StyleEngineering) != "1500" {

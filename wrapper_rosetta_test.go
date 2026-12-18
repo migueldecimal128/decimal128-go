@@ -1009,6 +1009,8 @@ func dispatchWrapper(c *rosettaCase) (outcome, string) {
 		return wrapFormat(c, StyleEngineering)
 	case "d128_toRawString":
 		return wrapFormat(c, StyleCoefficientExponent)
+	case "d128_toIntelLibbidString":
+		return wrapFormat(c, StyleIntelLibbid)
 	case "d128_isSigned":
 		return wrapPredicate(c, Decimal128.Signbit)
 	case "d128_isInf":

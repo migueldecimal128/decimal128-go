@@ -169,6 +169,8 @@ func dispatch(c *rosettaCase) (outcome, string) {
 		return checkFormat(c, const_FORMAT_ENGINEERING)
 	case "d128_toRawString":
 		return checkFormat(c, const_FORMAT_COEFFICIENT_QEXP)
+	case "d128_toIntelLibbidString":
+		return checkFormat(c, const_FORMAT_INTEL_LIBBID)
 	case "d128_isSigned":
 		return checkPredicate(c, d128_isNegative)
 	case "d128_isInf":
