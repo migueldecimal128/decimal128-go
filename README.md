@@ -160,6 +160,22 @@ hi, lo = x.DPD()                            // IEEE DPD interchange pattern
 x = decimal128.DecimalFromDPD(hi, lo)
 ```
 
+### JSON and text
+
+`Decimal128` implements `encoding.TextMarshaler` and `encoding.TextUnmarshaler`.
+Go's `encoding/json` uses quoted decimal strings. This keeps all 34 significant
+digits, trailing zeros and special values such as `Infinity` and `NaN` without
+converting through a binary float.
+
+```go
+data, err := json.Marshal(decimal128.MustParse("19.9900")) // "19.9900"
+if err != nil {
+    return err
+}
+var price decimal128.Decimal128
+err = json.Unmarshal(data, &price)
+```
+
 ## Finance
 
 A small finance facade built on the exact decimal arithmetic:

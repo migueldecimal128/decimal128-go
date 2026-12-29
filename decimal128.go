@@ -151,6 +151,23 @@ func (d Decimal128) AppendText(b []byte) ([]byte, error) {
 	return d.Append(b, StyleAutomatic), nil
 }
 
+// MarshalText implements encoding.TextMarshaler using the same rendering as
+// String. The encoding/json package writes this text as a quoted string.
+func (d Decimal128) MarshalText() ([]byte, error) {
+	return d.AppendText(nil)
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler. It accepts the same
+// syntax as Parse and leaves the receiver unchanged on error.
+func (d *Decimal128) UnmarshalText(text []byte) error {
+	value, err := Parse(string(text))
+	if err != nil {
+		return err
+	}
+	*d = value
+	return nil
+}
+
 // --- arithmetic (ties-to-even, no flags) ---
 
 // Add returns the sum of the operands, rounded ties-to-even, with no flag

@@ -9,6 +9,7 @@ package decimal128
 // checked inside the matching test.
 
 import (
+	"encoding/json"
 	"sort"
 	"strings"
 	"testing"
@@ -32,6 +33,37 @@ func TestDecimal128WrapperParseValidAndInvalid(t *testing.T) {
 	}
 	if _, err := Parse("not a number"); err == nil {
 		t.Error("not a number accepted")
+	}
+}
+
+func TestDecimal128WrapperJSON(t *testing.T) {
+	for _, text := range []string{
+		"19.99", "19.9900", "-0.00", "1234567890123456789012345678901234",
+		"1E-6176", "Infinity", "-Infinity", "NaN",
+	} {
+		value := MustParse(text)
+		b, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := `"` + value.String() + `"`; string(b) != want {
+			t.Errorf("Marshal(%s) = %s, want %s", text, b, want)
+			continue
+		}
+		var got Decimal128
+		if err := json.Unmarshal(b, &got); err != nil || got.String() != value.String() {
+			t.Errorf("round trip of %s: got %s, %v", text, got, err)
+		}
+	}
+}
+
+func TestDecimal128WrapperJSONInvalid(t *testing.T) {
+	d := MustParse("19.99")
+	if err := json.Unmarshal([]byte(`"not a decimal"`), &d); err == nil {
+		t.Fatal("accepted an invalid decimal")
+	}
+	if d.String() != "19.99" {
+		t.Errorf("invalid input changed the receiver to %s", d)
 	}
 }
 
