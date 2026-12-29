@@ -405,13 +405,13 @@ func addMultiple(s *[4]uint64, f *[4]uint64, whole uint64, k int) {
 
 // shrink (C's shrink) sets v = (1 + v) a / 2^bits - 1, exactly, with a / 2^bits just
 // above 1 / (1 + v).
-func shrink(v *fixed192, a uint64, shift uint) {
+func shrink(v *fixed192, a uint64, bits uint) {
 	var w [4]uint64
 	aWords := [1]uint64{a}
 	mul_u64Array(w[:], aWords[:], v[:])
 	w[3] += a
 	for i := 0; i < 3; i++ {
-		v[i] = w[i]>>shift | w[i+1]<<(64-shift)
+		v[i] = w[i]>>bits | w[i+1]<<(64-bits)
 	}
 }
 

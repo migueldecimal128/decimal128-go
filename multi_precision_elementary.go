@@ -1387,13 +1387,13 @@ func wordAtBit(x multiWordFloat, p int) uint64 {
 // integer; near reports that the fraction is within 2^guard units of x's last bit of
 // 0 or of 1. ok is false if the integer part does not fit or x has too few fraction
 // bits.
-func integerPartAndNearness(x multiWordFloat, guard int) (hi, lo uint64, near, ok bool) {
+func integerPartAndNearness(x multiWordFloat, guardBits int) (hi, lo uint64, near, ok bool) {
 	fracBits := -x.binaryExponent
-	if len(x.words) == 0 || fracBits < guard+2 || x.binaryExponentAbove() > 128 {
+	if len(x.words) == 0 || fracBits < guardBits+2 || x.binaryExponentAbove() > 128 {
 		return 0, 0, false, false
 	}
 	zeros, ones := true, true
-	for p := guard; p < fracBits; p += 64 {
+	for p := guardBits; p < fracBits; p += 64 {
 		w := wordAtBit(x, p)
 		if k := fracBits - p; k < 64 {
 			w |= ^uint64(0) << uint(k)

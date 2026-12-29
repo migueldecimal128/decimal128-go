@@ -283,9 +283,9 @@ func renderDecimalGeneral(out []byte, x d128, formatStyle int) int {
 	return copy(out, stringifyDecimalFull(x, formatStyle))
 }
 
-// Writes the 8 bytes of `lane` to p[off..off+7], low byte first, on any host byte order.
-func storeLane(p unsafe.Pointer, off int, lane uint64) {
-	binary.LittleEndian.PutUint64((*[8]byte)(unsafe.Pointer(uintptr(p) + uintptr(off)))[:], lane)
+// Writes the 8 bytes of `lane` to p[at..off+7], low byte first, on any host byte order.
+func storeLane(buffer unsafe.Pointer, at int, lane uint64) {
+	binary.LittleEndian.PutUint64((*[8]byte)(unsafe.Pointer(uintptr(buffer) + uintptr(at)))[:], lane)
 }
 
 // v < 1e8 -> its 8 decimal digits as one lane: v / 1e4 by multiply-high, then one
@@ -636,13 +636,13 @@ func putDecimalPointText(ascii unsafe.Pointer, sign bool, qExp int, coeff u128, 
 	return totalLen
 }
 
-// Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to p[off..off+n-1]: one
+// Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to p[at..off+n-1]: one
 // ascii4DigitTable entry, its leading zeros shifted out, in one 4-byte store. The store's
 // last 4 - n bytes land past the digits; every caller writes the exponent last, at the end
 // of the string, into a withExponentBuffer buffer, whose 3 extra bytes take them.
-func renderExponentDigits(p unsafe.Pointer, off int, e int, n int) {
+func renderExponentDigits(ascii unsafe.Pointer, at int, e int, n int) {
 	verify("", func() bool { return e >= 0 && e < 10000 && n >= 1 && n <= 4 })
-	storeFour(p, uint(off), ascii4Digits(uint64(e))>>((8*(4-n))&31))
+	storeFour(ascii, uint(at), ascii4Digits(uint64(e))>>((8*(4-n))&31))
 }
 
 func toExponentialString(sign bool, eExp int, coeff u128, digitLen int) string {

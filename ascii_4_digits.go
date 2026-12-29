@@ -1273,8 +1273,8 @@ func ascii4Digits(n uint64) uint32 {
 	return *(*uint32)(unsafe.Add(unsafe.Pointer(&ascii4DigitTable), n*4))
 }
 
-// storeAscii4Digits writes the four ASCII digits of n < 10^4 to p[off..off+3], the first
-// at p[off], in one store on any host byte order.
-func storeAscii4Digits(p unsafe.Pointer, off int, n uint64) {
-	binary.LittleEndian.PutUint32((*[4]byte)(unsafe.Add(p, off))[:], ascii4Digits(n))
+// storeAscii4Digits writes the four ASCII digits of n < 10^4 to p[at..off+3], the first
+// at p[at], in one store on any host byte order.
+func storeAscii4Digits(ascii unsafe.Pointer, at int, n uint64) {
+	binary.LittleEndian.PutUint32((*[4]byte)(unsafe.Add(ascii, at))[:], ascii4Digits(n))
 }
