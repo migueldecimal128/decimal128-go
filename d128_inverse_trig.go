@@ -22,7 +22,7 @@ package decimal128
 
 import "math/bits"
 
-// arcExact (C's exact in D128InverseTrig.c) returns v times 10^q, an exact result: 1/4,
+// arcExact (C's arcExact in D128InverseTrig.c) returns v times 10^q, an exact result: 1/4,
 // 1/2, 3/4 or 1 (25, -2; 5, -1; 75, -2; 1, 0).
 func arcExact(neg bool, v int64, q int, ctxnull *context) d128 {
 	if neg {
@@ -31,7 +31,7 @@ func arcExact(neg bool, v int64, q int, ctxnull *context) d128 {
 	return d128_fromInt64QExp_ctxnull(v, q, ctxnull)
 }
 
-// arcConstant (C's constant) returns a constant c 10^q given by its first 34 digits and
+// arcConstant (C's arcConstant) returns a constant c 10^q given by its first 34 digits and
 // whether the rest is above a half: nudged (by less than a tenth of a unit) by a term too
 // small to cross a half, rounded.
 func arcConstant(neg bool, c unsignedInt128, q int, aboveHalf bool, rounding round, ctxnull *context) d128 {
@@ -41,12 +41,12 @@ func arcConstant(neg bool, c unsignedInt128, q int, aboveHalf bool, rounding rou
 	return fixedNudge(neg, c, q, true, rounding, ctxnull)
 }
 
-// arcHalfPi (C's halfPi).
+// arcHalfPi (C's arcHalfPi).
 func arcHalfPi(neg bool, rounding round, ctxnull *context) d128 {
 	return arcConstant(neg, const_TRIG_DEC_PI_OVER_2_C, -33, const_TRIG_DEC_PI_OVER_2_ABOVE_HALF, rounding, ctxnull)
 }
 
-// arcFullPi (C's fullPi).
+// arcFullPi (C's arcFullPi).
 func arcFullPi(neg bool, rounding round, ctxnull *context) d128 {
 	return arcConstant(neg, const_TRIG_DEC_PI_C, -33, const_TRIG_DEC_PI_ABOVE_HALF, rounding, ctxnull)
 }
@@ -60,7 +60,7 @@ func times10(a unsignedInt128, d uint64) unsignedInt128 {
 	return unsignedInt128{lo: lo, hi: hi + c}
 }
 
-// arcQuotient (C's quotient) returns y/x = yc 10^yq / (xc 10^xq) as z 10^e, z of 36 digits
+// arcQuotient (C's arcQuotient) returns y/x = yc 10^yq / (xc 10^xq) as z 10^e, z of 36 digits
 // (35 if it is 10^35 less 1), and whether the quotient is exact (no remainder). Long
 // division, digit by digit.
 func arcQuotient(yc unsignedInt128, yq int, xc unsignedInt128, xq int) (z unsignedInt128, e int, exact bool) {
@@ -94,7 +94,7 @@ func arcQuotient(yc unsignedInt128, yq int, xc unsignedInt128, xq int) (z unsign
 	return z, e, isZeroUnsigned128(r)
 }
 
-// arcQuotientRounded (C's quotientRounded) returns z 10^e, a little more (when !exact: z
+// arcQuotientRounded (C's arcQuotientRounded) returns z 10^e, a little more (when !exact: z
 // is y/x cut short) or a little less (exact: z less 1 and above a half), rounded.
 func arcQuotientRounded(neg bool, z unsignedInt128, e int, exact bool, rounding round, ctxnull *context) d128 {
 	residue := const_RESIDUE_LT_HALF
