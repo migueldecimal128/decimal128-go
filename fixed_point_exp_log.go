@@ -225,6 +225,14 @@ func ofDecimal_fixed64_256(o *[5]uint64, c unsignedInt128, q int) {
 	shr_u64Array(o[:], p[:], sh-256)
 }
 
+// divPow10_q128r64_128 (C's divPow10_q128r64_128) returns the quotient and
+// remainder of a by 10^k, k from 0 to 19: reciprocal multiplies, no divide.
+func divPow10_q128r64_128(a unsignedInt128, k int) (unsignedInt128, uint64) {
+	hi, r := udiv128Pow10(0, a.hi, k)
+	lo, r := udiv128Pow10(r, a.lo, k)
+	return unsignedInt128{lo, hi}, r
+}
+
 // unitOverTen_fixed128 (C's unitOverTen_fixed128) returns floor((2^128 - 1) / 10^m), m from 1
 // to 38: 10^-m in 128 fraction bits, low by less than a bit.
 func unitOverTen_fixed128(m int) fixed128 {

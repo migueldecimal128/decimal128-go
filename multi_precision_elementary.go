@@ -826,14 +826,6 @@ func divideUnsigned128ByWord(a unsignedInt128, d uint64) (unsignedInt128, uint64
 	return unsignedInt128{lo, hi}, r
 }
 
-// divPow10_q128r64_128 (C's divPow10_q128r64_128) returns the quotient and
-// remainder of a by 10^k, k from 0 to 19: reciprocal multiplies, no divide.
-func divPow10_q128r64_128(a unsignedInt128, k int) (unsignedInt128, uint64) {
-	hi, r := udiv128Pow10(0, a.hi, k)
-	lo, r := udiv128Pow10(r, a.lo, k)
-	return unsignedInt128{lo, hi}, r
-}
-
 // bitLengthUnsigned128 is Go's lenU.
 func bitLengthUnsigned128(a unsignedInt128) int {
 	if a.hi != 0 {
