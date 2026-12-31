@@ -106,10 +106,10 @@ func arcQuotientRounded(neg bool, z unsignedInt128, e int, exact bool, rounding 
 	return finalize_128_ctxnull(neg, e, coeff, residue, rounding, ctxnull)
 }
 
-// arcAngle (C's angle) returns the angle of the point ((-1)^left xc 10^xq, yc 10^yq), both
+// inverseTrigImpl (C's inverseTrigImpl) returns the angle of the point ((-1)^left xc 10^xq, yc 10^yq), both
 // nonzero and finite, with the sign neg, in radians or, if pi, in half-revolutions; not an
 // exact result.
-func arcAngle(pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) d128 {
+func inverseTrigImpl(pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) d128 {
 	ny, nx := digitLen_u128(yc.lo, yc.hi), digitLen_u128(xc.lo, xc.hi)
 	delta := (yq + ny) - (xq + nx) // y/x in (10^(delta - 1), 10^(delta + 1))
 	if delta >= 40 {               // pi/2 less (or, left, more) x/y, below 10^-39
@@ -186,7 +186,7 @@ func arcTangent(pi bool, x d128, rounding round, ctxnull *context) d128 {
 	if !pi && q+n <= -20 { // x - x^3/3
 		return fixedNudge(neg, c, q, false, rounding, ctxnull)
 	}
-	return arcAngle(pi, neg, false, c, q, unsignedInt128{lo: 1}, 0, rounding, ctxnull)
+	return inverseTrigImpl(pi, neg, false, c, q, unsignedInt128{lo: 1}, 0, rounding, ctxnull)
 }
 
 // arcSineCosine (C's arcSineCosine) returns asin, acos or their half-revolution forms of x.
@@ -356,7 +356,7 @@ func arcTangent2(pi bool, y, x d128, rounding round, ctxnull *context) d128 {
 			}
 		}
 	}
-	return arcAngle(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull)
+	return inverseTrigImpl(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull)
 }
 
 func d128_asin_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {

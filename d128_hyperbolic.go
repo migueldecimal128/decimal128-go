@@ -16,12 +16,12 @@
 
 package decimal128
 
-// hyperbolic (C's hyperbolic) returns fn of x.
-func hyperbolic(fn hyperbolicFunction, x d128, rounding round, ctxnull *context) d128 {
+// hyperbolicImpl (C's hyperbolicImpl) returns fn of x.
+func hyperbolicImpl(fn hyperbolicFunction, x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
-		t := hyperbolic(fn, x, const_ROUND_TOWARD_ZERO, tz)
+		t := hyperbolicImpl(fn, x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
 	if d128_isNaN(x) {
@@ -95,79 +95,79 @@ func hyperbolic(fn hyperbolicFunction, x d128, rounding round, ctxnull *context)
 }
 
 func d128_sinh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull)
 }
 func d128_sinh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_SINH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_SINH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_sinh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_SINH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_SINH, x, rnd, nil)
 }
 func d128_sinh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx)
 }
 
 func d128_cosh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull)
 }
 func d128_cosh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_COSH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_COSH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_cosh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_COSH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_COSH, x, rnd, nil)
 }
 func d128_cosh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx)
 }
 
 func d128_tanh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull)
 }
 func d128_tanh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_TANH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_TANH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_tanh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_TANH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_TANH, x, rnd, nil)
 }
 func d128_tanh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx)
 }
 
 func d128_asinh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull)
 }
 func d128_asinh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ASINH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ASINH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_asinh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ASINH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ASINH, x, rnd, nil)
 }
 func d128_asinh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx)
 }
 
 func d128_acosh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull)
 }
 func d128_acosh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ACOSH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ACOSH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_acosh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ACOSH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ACOSH, x, rnd, nil)
 }
 func d128_acosh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx)
 }
 
 func d128_atanh_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull)
 }
 func d128_atanh_tte(x d128) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ATANH, x, const_ROUND_TIES_TO_EVEN, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ATANH, x, const_ROUND_TIES_TO_EVEN, nil)
 }
 func d128_atanh_rnd(x d128, rnd round) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ATANH, x, rnd, nil)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ATANH, x, rnd, nil)
 }
 func d128_atanh_ctx(x d128, ctx *context) d128 {
-	return hyperbolic(const_HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx)
+	return hyperbolicImpl(const_HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx)
 }

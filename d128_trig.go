@@ -17,12 +17,12 @@
 
 package decimal128
 
-// trig (C's trig) returns fn of x.
-func trig(fn trigFunction, x d128, rounding round, ctxnull *context) d128 {
+// trigImpl (C's trigImpl) returns fn of x.
+func trigImpl(fn trigFunction, x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
-		t := trig(fn, x, const_ROUND_TOWARD_ZERO, tz)
+		t := trigImpl(fn, x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
 	if d128_isNaN(x) {
@@ -62,34 +62,34 @@ func trig(fn trigFunction, x d128, rounding round, ctxnull *context) d128 {
 }
 
 func d128_sin_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trig(const_TRIG_FUNCTION_SIN, x, rounding, ctxnull)
+	return trigImpl(const_TRIG_FUNCTION_SIN, x, rounding, ctxnull)
 }
 func d128_sin_tte(x d128) d128 {
-	return trig(const_TRIG_FUNCTION_SIN, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigImpl(const_TRIG_FUNCTION_SIN, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_sin_rnd(x d128, rnd round) d128 { return trig(const_TRIG_FUNCTION_SIN, x, rnd, nil) }
+func d128_sin_rnd(x d128, rnd round) d128 { return trigImpl(const_TRIG_FUNCTION_SIN, x, rnd, nil) }
 func d128_sin_ctx(x d128, ctx *context) d128 {
-	return trig(const_TRIG_FUNCTION_SIN, x, ctx.round, ctx)
+	return trigImpl(const_TRIG_FUNCTION_SIN, x, ctx.round, ctx)
 }
 
 func d128_cos_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trig(const_TRIG_FUNCTION_COS, x, rounding, ctxnull)
+	return trigImpl(const_TRIG_FUNCTION_COS, x, rounding, ctxnull)
 }
 func d128_cos_tte(x d128) d128 {
-	return trig(const_TRIG_FUNCTION_COS, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigImpl(const_TRIG_FUNCTION_COS, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_cos_rnd(x d128, rnd round) d128 { return trig(const_TRIG_FUNCTION_COS, x, rnd, nil) }
+func d128_cos_rnd(x d128, rnd round) d128 { return trigImpl(const_TRIG_FUNCTION_COS, x, rnd, nil) }
 func d128_cos_ctx(x d128, ctx *context) d128 {
-	return trig(const_TRIG_FUNCTION_COS, x, ctx.round, ctx)
+	return trigImpl(const_TRIG_FUNCTION_COS, x, ctx.round, ctx)
 }
 
 func d128_tan_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trig(const_TRIG_FUNCTION_TAN, x, rounding, ctxnull)
+	return trigImpl(const_TRIG_FUNCTION_TAN, x, rounding, ctxnull)
 }
 func d128_tan_tte(x d128) d128 {
-	return trig(const_TRIG_FUNCTION_TAN, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigImpl(const_TRIG_FUNCTION_TAN, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_tan_rnd(x d128, rnd round) d128 { return trig(const_TRIG_FUNCTION_TAN, x, rnd, nil) }
+func d128_tan_rnd(x d128, rnd round) d128 { return trigImpl(const_TRIG_FUNCTION_TAN, x, rnd, nil) }
 func d128_tan_ctx(x d128, ctx *context) d128 {
-	return trig(const_TRIG_FUNCTION_TAN, x, ctx.round, ctx)
+	return trigImpl(const_TRIG_FUNCTION_TAN, x, ctx.round, ctx)
 }

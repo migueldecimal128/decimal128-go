@@ -38,13 +38,13 @@ func trigPiOne(neg bool, ctxnull *context) d128 {
 	return d128_fromInt64QExp_ctxnull(1, 0, ctxnull)
 }
 
-// trigPi (C's trigPi) returns fn of x.
+// trigPiImpl (C's trigPiImpl) returns fn of x.
 // fn is const_TRIG_PI_FUNCTION_SIN, _COS or _TAN: the public function being computed.
-func trigPi(fn trigPiFunction, x d128, rounding round, ctxnull *context) d128 {
+func trigPiImpl(fn trigPiFunction, x d128, rounding round, ctxnull *context) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go).
 		tz := newContextRound(const_ROUND_TOWARD_ZERO)
-		t := trigPi(fn, x, const_ROUND_TOWARD_ZERO, tz)
+		t := trigPiImpl(fn, x, const_ROUND_TOWARD_ZERO, tz)
 		return round05Up_finish_ctxnull(t, tz.flags, ctxnull)
 	}
 	if d128_isNaN(x) {
@@ -136,34 +136,40 @@ func trigPi(fn trigPiFunction, x d128, rounding round, ctxnull *context) d128 {
 }
 
 func d128_sinPi_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull)
 }
 func d128_sinPi_tte(x d128) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_SIN, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_SIN, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_sinPi_rnd(x d128, rnd round) d128 { return trigPi(const_TRIG_PI_FUNCTION_SIN, x, rnd, nil) }
+func d128_sinPi_rnd(x d128, rnd round) d128 {
+	return trigPiImpl(const_TRIG_PI_FUNCTION_SIN, x, rnd, nil)
+}
 func d128_sinPi_ctx(x d128, ctx *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx)
 }
 
 func d128_cosPi_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_COS, x, rounding, ctxnull)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_COS, x, rounding, ctxnull)
 }
 func d128_cosPi_tte(x d128) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_COS, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_COS, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_cosPi_rnd(x d128, rnd round) d128 { return trigPi(const_TRIG_PI_FUNCTION_COS, x, rnd, nil) }
+func d128_cosPi_rnd(x d128, rnd round) d128 {
+	return trigPiImpl(const_TRIG_PI_FUNCTION_COS, x, rnd, nil)
+}
 func d128_cosPi_ctx(x d128, ctx *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_COS, x, ctx.round, ctx)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_COS, x, ctx.round, ctx)
 }
 
 func d128_tanPi_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull)
 }
 func d128_tanPi_tte(x d128) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_TAN, x, const_ROUND_TIES_TO_EVEN, nil)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_TAN, x, const_ROUND_TIES_TO_EVEN, nil)
 }
-func d128_tanPi_rnd(x d128, rnd round) d128 { return trigPi(const_TRIG_PI_FUNCTION_TAN, x, rnd, nil) }
+func d128_tanPi_rnd(x d128, rnd round) d128 {
+	return trigPiImpl(const_TRIG_PI_FUNCTION_TAN, x, rnd, nil)
+}
 func d128_tanPi_ctx(x d128, ctx *context) d128 {
-	return trigPi(const_TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx)
+	return trigPiImpl(const_TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx)
 }
