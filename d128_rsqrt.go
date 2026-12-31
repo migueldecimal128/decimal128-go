@@ -52,9 +52,9 @@ func d128_rSqrt_rnd_ctxnull(x d128, rounding round, ctxnull *context) d128 {
 	return d128_zero(false, 0) // rSqrt(+inf) = +0, no exception
 }
 
-// rSqrtU64Count (C's wordCount) returns the number of words of w up to its top nonzero
-// one (at least one).
-func rSqrtU64Count(w []uint64) int {
+// significantU64Indicator returns the number of words of w up to its top nonzero one, at
+// least 1.
+func significantU64Indicator(w []uint64) int {
 	n := len(w)
 	for n > 1 && w[n-1] == 0 {
 		n--
@@ -62,9 +62,8 @@ func rSqrtU64Count(w []uint64) int {
 	return n
 }
 
-// rSqrtMultipleOfPow10 (C's multipleOfPow10) reports whether w is a multiple of 10^k, k
-// at most 19.
-func rSqrtMultipleOfPow10(w []uint64, k int) bool {
+// isMultipleOfPow10 reports whether w is a multiple of 10^k, k at most 19.
+func isMultipleOfPow10(w []uint64, k int) bool {
 	return u64ArrayRemPow10(w, k) == 0
 }
 
@@ -88,7 +87,7 @@ func rSqrtFnz(x d128, rounding round, ctxnull *context) d128 {
 	t1[0], t1[1], t1[2], t1[3] = pow10_4(m1)
 	t2[0], t2[1], t2[2], t2[3] = pow10_4(m2)
 	mul_u64Array(n[:], t1[:], t2[:])
-	nn, nc := rSqrtU64Count(n[:]), rSqrtU64Count(c[:])
+	nn, nc := significantU64Indicator(n[:]), significantU64Indicator(c[:])
 	// R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
 	var quotient [u64StringMaxCount]uint64
 	fraction := divideU64Strings(quotient[:], n[:nn], c[:nc])
@@ -146,7 +145,7 @@ func rSqrtFnz(x d128, rounding round, ctxnull *context) d128 {
 		// Exact if the digits the rounding dropped were zeros; then the preferred exponent
 		// -floor(Q(x)/2), or as near as 34 digits allow.
 		sd := digitLen_u128(s[0], s[1]) // s <= 10^38 < 2^127
-		if sd > 34 && !rSqrtMultipleOfPow10(s[:2], sd-34) {
+		if sd > 34 && !isMultipleOfPow10(s[:2], sd-34) {
 			return result
 		}
 		maxToStrip := -(q >> 1) - d128_qExp(result)
