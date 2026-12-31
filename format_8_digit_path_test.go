@@ -5,24 +5,20 @@ package decimal128
 
 import "testing"
 
-// The 8-digit path (a coefficient below 10^8, qExp -6 to 0) against the general writer
-// stringifyDecimalFull: every coefficient below 200,000 and the edges of each power of ten
-// to 10^9, every qExp from -8 to 1, both signs, the auto and engineering styles, through
-// d128_format, Append, and d128_formatInto at two offsets of a larger buffer.
-func TestFormat8DigitPathMatchesGeneralWriter(t *testing.T) {
-	coeffs := make([]int64, 0, 200_000+64)
-	for c := int64(0); c < 200_000; c++ {
-		coeffs = append(coeffs, c)
-	}
-	for p := int64(1_000_000); p <= 1_000_000_000; p *= 10 {
-		for d := int64(-3); d <= 3; d++ {
-			coeffs = append(coeffs, p+d)
-		}
-	}
+// The 8-digit path of d128_format and d128_formatInto (a coefficient below 10^8, qExp
+// from -6 to 0, auto and engineering styles) against the general writer
+// (stringifyDecimalFull), text and length.
+
+// format8DigitPathCompare compares d128_format, Append, and d128_formatInto (at two
+// offsets of a larger buffer) with stringifyDecimalFull for each coefficient, at every
+// qExp from -7 to 1 (the range and one past each end), both signs, auto and engineering;
+// it returns the number of values checked.
+func format8DigitPathCompare(t *testing.T, coefficients []int64) int {
 	var buf [const_FORMAT_INTO_ROOM + 3]byte
+	checked := 0
 	for _, style := range []int{const_FORMAT_AUTO, const_FORMAT_ENGINEERING} {
-		for qExp := -8; qExp <= 1; qExp++ {
-			for _, c := range coeffs {
+		for qExp := -7; qExp <= 1; qExp++ {
+			for _, c := range coefficients {
 				for _, neg := range []bool{false, true} {
 					x := d128_negateIf(d128_fromInt64QExp_ctxnull(c, qExp, nil), neg)
 					want := stringifyDecimalFull(x, style)
@@ -47,8 +43,42 @@ func TestFormat8DigitPathMatchesGeneralWriter(t *testing.T) {
 							}
 						}
 					}
+					checked++
 				}
 			}
 		}
 	}
+	return checked
+}
+
+func TestFormat8DigitPathEveryCoefficientBelow200000(t *testing.T) {
+	coefficients := make([]int64, 200_000)
+	for i := range coefficients {
+		coefficients[i] = int64(i)
+	}
+	if checked := format8DigitPathCompare(t, coefficients); checked != 200_000*9*2*2 {
+		t.Fatalf("checked %d values, want %d", checked, 200_000*9*2*2)
+	}
+}
+
+// The edges of each power of ten to 10^9, and pseudo-random coefficients below 10^8.
+func TestFormat8DigitPathPowerOfTenEdgesAndRandomCoefficients(t *testing.T) {
+	coefficients := make([]int64, 0, 10*7+100_000)
+	p := int64(1)
+	for k := 0; k <= 9; k++ {
+		for d := int64(-3); d <= 3; d++ {
+			if p+d >= 0 {
+				coefficients = append(coefficients, p+d)
+			}
+		}
+		p *= 10
+	}
+	r := uint64(0x9E3779B97F4A7C15)
+	for i := 0; i < 100_000; i++ {
+		r ^= r << 13
+		r ^= r >> 7
+		r ^= r << 17
+		coefficients = append(coefficients, int64(r%100_000_000))
+	}
+	format8DigitPathCompare(t, coefficients)
 }
