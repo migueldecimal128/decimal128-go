@@ -37,9 +37,9 @@ func expValue(y *fixed192, k int) base2Float {
 	return base2FloatPow10(4, base2FloatNorm(4, w[:], 4, false), k)
 }
 
-// roundValue (C's roundValue) returns v, at least 10^-42 and below 2^128, rounded, its
+// fixedPointHyperbolicRoundValue (C's fixedPointHyperbolicRoundValue) returns v, at least 10^-42 and below 2^128, rounded, its
 // error being below 2^-window of a unit.
-func roundValue(v base2Float, window int, neg bool, rounding round, ctxnull *context) (d128, bool) {
+func fixedPointHyperbolicRoundValue(v base2Float, window int, neg bool, rounding round, ctxnull *context) (d128, bool) {
 	if window < 20 {
 		return d128{}, false
 	}
@@ -82,10 +82,10 @@ func lnOfTwice(s *[4]uint64, c unsignedInt128, q int) {
 	lnCore(&v, s)
 }
 
-// hyperbolicRoundLog (C's roundLog in FixedPointHyperbolic.c) returns s, a logarithm with
+// fixedPointHyperbolicRoundLog (C's roundLog in FixedPointHyperbolic.c) returns s, a logarithm with
 // an absolute error below 2^-189.4 and at least 2^-190, or, when halve, half of it,
 // rounded.
-func hyperbolicRoundLog(s *[4]uint64, halve bool, neg bool, rounding round, ctxnull *context) (d128, bool) {
+func fixedPointHyperbolicRoundLog(s *[4]uint64, halve bool, neg bool, rounding round, ctxnull *context) (d128, bool) {
 	top := 3
 	for top > 0 && s[top] == 0 {
 		top--
@@ -175,7 +175,7 @@ func nearZero(fn hyperbolicFunction, neg bool, x base2Float, rounding round, ctx
 	default: // atanh
 		v = base2FloatMul(4, x, atanhOverX(x2))
 	}
-	return roundValue(v, 130, neg, rounding, ctxnull)
+	return fixedPointHyperbolicRoundValue(v, 130, neg, rounding, ctxnull)
 }
 
 // expBased (C's expBased): sinh, cosh and tanh.
@@ -201,7 +201,7 @@ func expBased(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding
 		}
 		one := base2FloatOf(4, 1)
 		t := base2FloatSub(4, one, base2FloatScale(base2FloatInv(4, base2FloatAdd(4, expValue(&y, k), one)), 1))
-		return roundValue(t, 69+t.e, neg, rounding, ctxnull)
+		return fixedPointHyperbolicRoundValue(t, 69+t.e, neg, rounding, ctxnull)
 	}
 	if o[4] >= 70 { // e^|x| / 2 = e^(|x| - ln 2): e^-|x| is below 2^-89 of a unit, and expFixed's error 2^-75
 		if o[4] >= 14200 { // e^14200 / 2 is above 10^6166
@@ -232,10 +232,10 @@ func expBased(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding
 	e1, e2 := expValue(&y1, k1), expValue(&y2, k2)
 	sum := base2FloatAdd(4, e1, e2)
 	if fn == const_HYPERBOLIC_FUNCTION_COSH {
-		return roundValue(base2FloatScale(sum, -1), 69, false, rounding, ctxnull)
+		return fixedPointHyperbolicRoundValue(base2FloatScale(sum, -1), 69, false, rounding, ctxnull)
 	}
 	d := base2FloatSub(4, e1, e2)
-	return roundValue(base2FloatScale(d, -1), 69-(sum.e-d.e), neg, rounding, ctxnull)
+	return fixedPointHyperbolicRoundValue(base2FloatScale(d, -1), 69-(sum.e-d.e), neg, rounding, ctxnull)
 }
 
 // lnBased (C's lnBased): asinh, acosh and atanh.
@@ -244,7 +244,7 @@ func lnBased(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding 
 	var s [4]uint64
 	if sci >= 30 { // asinh or acosh: ln 2|x|
 		lnOfTwice(&s, c, q)
-		return hyperbolicRoundLog(&s, false, neg, rounding, ctxnull)
+		return fixedPointHyperbolicRoundLog(&s, false, neg, rounding, ctxnull)
 	}
 	x, one := decimalValue(c, q), base2FloatOf(4, 1)
 	if fn != const_HYPERBOLIC_FUNCTION_ACOSH && x.e <= -16 { // below 2^-16
@@ -252,7 +252,7 @@ func lnBased(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding 
 	}
 	if fn == const_HYPERBOLIC_FUNCTION_ASINH {
 		lnOfValue(&s, base2FloatAdd(4, x, base2FloatSqrt(4, base2FloatAdd(4, base2FloatSquare(4, x), one)))) // ln(|x| + sqrt(x^2 + 1))
-		return hyperbolicRoundLog(&s, false, neg, rounding, ctxnull)
+		return fixedPointHyperbolicRoundLog(&s, false, neg, rounding, ctxnull)
 	}
 	// |x - 1|, exactly when q is from -34 to 0
 	var less base2Float
@@ -270,14 +270,14 @@ func lnBased(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding 
 	if fn == const_HYPERBOLIC_FUNCTION_ACOSH && less.e <= -16 { // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero
 		half := base2FloatScale(less, -1)
 		y := base2FloatSqrt(4, half)
-		return roundValue(base2FloatScale(base2FloatMul(4, y, asinhOverX(half)), 1), 130, false, rounding, ctxnull)
+		return fixedPointHyperbolicRoundValue(base2FloatScale(base2FloatMul(4, y, asinhOverX(half)), 1), 130, false, rounding, ctxnull)
 	}
 	if fn == const_HYPERBOLIC_FUNCTION_ACOSH { // ln(1 + d + sqrt(d (d + 2))), d = x - 1
 		lnOfValue(&s, base2FloatAdd(4, one, base2FloatAdd(4, less, base2FloatSqrt(4, base2FloatMul(4, less, base2FloatAdd(4, less, base2FloatOf(4, 2)))))))
-		return hyperbolicRoundLog(&s, false, false, rounding, ctxnull)
+		return fixedPointHyperbolicRoundLog(&s, false, false, rounding, ctxnull)
 	}
 	lnOfValue(&s, base2FloatDiv(4, base2FloatAdd(4, one, x), less)) // atanh: ln((1 + |x|) / (1 - |x|)) / 2
-	return hyperbolicRoundLog(&s, true, neg, rounding, ctxnull)
+	return fixedPointHyperbolicRoundLog(&s, true, neg, rounding, ctxnull)
 }
 
 // fixedPointHyperbolic (C's fixedPointHyperbolic) returns fn of x = (-1)^neg c 10^q, for

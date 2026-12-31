@@ -24,10 +24,10 @@ import (
 	"math/bits"
 )
 
-// trigRoundValue (C's roundValue in FixedPointTrig.c) returns v times 10^e10, v at least
+// fixedPointTrigRoundValue (C's roundValue in FixedPointTrig.c) returns v times 10^e10, v at least
 // 10^-42 and below 2^128, rounded, its relative error being below 2^-(window + 114) (a
 // 34-digit value is below 2^113 units).
-func trigRoundValue(v base2Float, e10 int, window int, neg bool, rounding round, ctxnull *context) (d128, bool) {
+func fixedPointTrigRoundValue(v base2Float, e10 int, window int, neg bool, rounding round, ctxnull *context) (d128, bool) {
 	m := [5]uint64{0, v.w[0], v.w[1], v.w[2], v.w[3]} // v = m / 2^(320 - v.e)
 	guess := int(math.Floor((float64(v.e) - 1) * 0.30102999566398120))
 	z, aboveHalf, guess, ok := fixedDecimal(m[:], 320-v.e, guess, window)
@@ -198,7 +198,7 @@ func fixedPointTrigPi(fn trigPiFunction, neg bool, n unsignedInt128, k int, a in
 		// pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little
 		// below, tan a little above
 		v := base2FloatDivPow10w(4, base2FloatScale(base2FloatMul(4, base2FloatLoad(4, &const_BASE2_FLOAT_PI, 2), base2FloatOf128(4, n)), -a), 2)
-		return trigRoundValue(v, 2-k, 130, neg, rounding, ctxnull)
+		return fixedPointTrigRoundValue(v, 2-k, 130, neg, rounding, ctxnull)
 	}
 	var o [7]uint64
 	sh := ofDecimal_u64Array(&o, n, -k) + a // g = o / 2^sh, o at least 2^255
@@ -463,7 +463,7 @@ func fixedPointTrigNearZero(fn trigFunction, xneg bool, c unsignedInt128, q int,
 	default:
 		v = base2FloatDiv(4, base2FloatMul(4, x, sinOverT(x2)), cosSeries(x2))
 	}
-	return trigRoundValue(v, 0, 130, fn != const_TRIG_FUNCTION_COS && xneg, rounding, ctxnull)
+	return fixedPointTrigRoundValue(v, 0, 130, fn != const_TRIG_FUNCTION_COS && xneg, rounding, ctxnull)
 }
 
 // ---- The inverse functions: the angle of a point (x, y), from atan((2j + 1)/128) and one
@@ -724,5 +724,5 @@ func fixedPointArcNearZero(asin, neg bool, yc, xc unsignedInt128, q int, roundin
 			}
 		}
 	}
-	return trigRoundValue(base2FloatMul(4, t, s), 0, 130, neg, rounding, ctxnull)
+	return fixedPointTrigRoundValue(base2FloatMul(4, t, s), 0, 130, neg, rounding, ctxnull)
 }

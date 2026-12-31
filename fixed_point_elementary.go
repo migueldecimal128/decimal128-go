@@ -522,11 +522,11 @@ func fixedLogNear1(base int, d unsignedInt128, q int, neg bool, rounding round, 
 	return fixedRound(m[:], shift, guess, neg, 70, rounding, ctxnull)
 }
 
-// roundLog (C's roundLog) returns s, the log of x, rounded. Below 6 last bits of error,
+// fixedPointElementaryRoundLog (C's fixedPointElementaryRoundLog) returns s, the log of x, rounded. Below 6 last bits of error,
 // and 10 in base 2. |ln x| >= 2^-17 here, so that is below 2^-62 of a unit in the last
 // place. In base 10 both are smaller by ln 10, but for the last bit lost by the
 // division.
-func roundLog(s *[4]uint64, base int, rounding round, ctxnull *context) (d128, bool) {
+func fixedPointElementaryRoundLog(s *[4]uint64, base int, rounding round, ctxnull *context) (d128, bool) {
 	neg := int64(s[3]) < 0
 	if neg {
 		neg_u64Array(s[:])
@@ -566,7 +566,7 @@ func fixedPointLog(x d128, base int, rounding round, ctxnull *context) (d128, bo
 	addMultiple(&s, &const_FIXED_LN10, 2, a.q)
 	addMultiple(&s, &const_FIXED_LN2, 0, e)
 	lnCore(&v, &s)
-	return roundLog(&s, base, rounding, ctxnull)
+	return fixedPointElementaryRoundLog(&s, base, rounding, ctxnull)
 }
 
 // fixedPointLogOnePlus (C's fixedPointLogOnePlus) returns the log of 1 + x in base
@@ -624,5 +624,5 @@ func fixedPointLogOnePlus(x d128, base int, rounding round, ctxnull *context) (d
 	addMultiple(&s, &const_FIXED_LN10, 2, q)
 	addMultiple(&s, &const_FIXED_LN2, 0, e)
 	lnCore(&v, &s)
-	return roundLog(&s, base, rounding, ctxnull) // the error is as for the log of x
+	return fixedPointElementaryRoundLog(&s, base, rounding, ctxnull) // the error is as for the log of x
 }
