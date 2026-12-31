@@ -68,22 +68,11 @@ func hypotSpecial(x, y d128, ctxnull *context) d128 {
 	c := d128_u128(other)
 	q := d128_qExp(other)
 	pad := min(q-low, 34-digitLen_u128(uint64(c.dw0), uint64(c.dw1)))
-	padded := unsignedInt128{lo: uint64(c.dw0), hi: uint64(c.dw1)}
+	padded := c
 	if pad > 0 {
-		t := hypotTimesPow10(padded, pad)
-		padded = unsignedInt128{lo: t[0], hi: t[1]}
+		padded = mulPow10_128_128(c.dw0, c.dw1, pad)
 	}
-	return decimalFNZ_64x64(false, q-pad, int64(padded.lo), int64(padded.hi))
-}
-
-// hypotTimesPow10 (C's timesPow10) returns c * 10^k, below 2^256.
-func hypotTimesPow10(c unsignedInt128, k int) [4]uint64 {
-	var t [4]uint64
-	var p [6]uint64
-	t[0], t[1], t[2], t[3] = pow10_4(k)
-	cw := [2]uint64{c.lo, c.hi}
-	mul_u64Array(p[:], t[:], cw[:])
-	return [4]uint64{p[0], p[1], p[2], p[3]}
+	return decimalFNZ_64x64(false, q-pad, padded.dw0, padded.dw1)
 }
 
 // hypotRootExact (C's rootExact) sets r = floor(sqrt(n)), of at most 188 bits, and
@@ -198,8 +187,8 @@ func hypotFnzFnz(x, y d128, rounding round, ctxnull *context) d128 {
 	}
 	if sa-sb >= 20 { // a, and a relative 10^-38 at most
 		k := 34 - (sa - qa)
-		t := hypotTimesPow10(a, k)
-		return hypotResult(unsignedInt128{lo: t[0], hi: t[1]}, qa-k, const_RESIDUE_LT_HALF, rounding, ctxnull)
+		padded := mulPow10_128_128(int64(a.lo), int64(a.hi), k)
+		return hypotResult(unsignedInt128{lo: uint64(padded.dw0), hi: uint64(padded.dw1)}, qa-k, const_RESIDUE_LT_HALF, rounding, ctxnull)
 	}
 	// Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
 	low := min(qa, qb)
@@ -207,8 +196,10 @@ func hypotFnzFnz(x, y d128, rounding round, ctxnull *context) d128 {
 	if sa-e < 36 {
 		e = sa - 36
 	}
-	u := hypotTimesPow10(a, qa-e)
-	v := hypotTimesPow10(b, qb-e)
+	ua := mulPow10_256_128(int64(a.lo), int64(a.hi), qa-e)
+	vb := mulPow10_256_128(int64(b.lo), int64(b.hi), qb-e)
+	u := [4]uint64{uint64(ua.dw0), uint64(ua.dw1), uint64(ua.dw2), uint64(ua.dw3)}
+	v := [4]uint64{uint64(vb.dw0), uint64(vb.dw1), uint64(vb.dw2), uint64(vb.dw3)}
 	var p, s [6]uint64
 	var r [3]uint64
 	sqr_u64Array(p[:], u[:3])
