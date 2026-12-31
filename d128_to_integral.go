@@ -119,6 +119,33 @@ func d128_roundToIntegralSignalInexact(x d128, ctx *context) d128 {
 	return roundToIntegral128_ctxnull(x, ctx.round, ctx, false)
 }
 
+// Round `x` to an integral value in the given direction.
+//
+// - Parameters:
+//   - x: The operand. May be any `D128` (finite, zero, infinity, NaN).
+//   - rounding: The rounding direction to apply.
+//   - ctx: If non-nil, flags are signaled into `ctx.flags`.
+//     If nil, no flags are signaled (Quiet).
+//   - suppressInexact: If `true`, the `inexact` flag is not raised even
+//     when rounding discards non-zero fractional digits. Matches the
+//     IEEE 754-2019 Section 5.3.1 distinction between `roundToIntegral{Rule}`
+//     (no inexact signal) and the `Exact` variants (signals inexact).
+//
+// - Returns: The rounded integral value, preserving the sign of `x`.
+//
+// NaN propagation honors signaling NaNs: when `ctx` is provided, an sNaN
+// operand raises `invalidOperation` and the quieted NaN is returned;
+// under Quiet, the same quieting happens but no flag is set.
+//
+// Non-finite inputs and inputs that are already integral (`qExp >= 0`)
+// are returned unchanged.
+func roundToIntegral128_ctxnull(x d128, rounding round, ctxnull *context, suppressInexact bool) d128 {
+	if z, ok := roundToIntegralDirect(x, rounding, ctxnull, suppressInexact); ok {
+		return z
+	}
+	return roundToIntegralGeneral(x, rounding, ctxnull, suppressInexact)
+}
+
 // floor(2^128 / 10^k) for k in [20, 34]: one word.
 var const_RTI_RECIP10_WIDE = [16]uint64{
 	0x2f394219248446ba,
@@ -138,16 +165,16 @@ var const_RTI_RECIP10_WIDE = [16]uint64{
 	0x00000000000084ec,
 }
 
-// roundToIntegralDirect is the direct path: a finite x with k = -qExp fraction digits
-// is divided by 10^k once, and the quotient rounded by comparing the remainder with
-// half of 10^k. No digit count and no general finalize: the result is at exponent 0
-// and below 10^33 + 1, so it never overflows or needs a second rounding. A one-word
-// coefficient with k <= 19 divides by the reciprocal multiply of the inline quantize
-// (recip5_64); a two-word one with k <= 34 by divRemPow10_recip128, or for k >= 20 by
-// a one-word reciprocal. Past those, the coefficient (below 2^64 or 10^34) is under
+// The direct path: a finite x with k = -qExp fraction digits is divided by 10^k once,
+// and the quotient rounded by comparing the remainder with half of 10^k. No digit
+// count and no general finalize: the result is at exponent 0 and below 10^33 + 1, so
+// it never overflows or needs a second rounding. A one-word coefficient with k <= 19
+// divides by the reciprocal multiply of the inline quantize (recip5_64); a two-word
+// one with k <= 34 by one word of floor(2^128 / 10^k) (k >= 20) or by
+// divRemPow10_recip128. Past those, the coefficient (below 2^64 or 10^34) is under
 // half of 10^k, so the quotient is 0 and only the directed roundings can make it 1.
-// An integral finite x is returned unchanged. Returns false for Round05Up and the
-// specials, which roundToIntegralGeneral takes.
+// An integral finite x is returned unchanged. Round05Up and the specials are not
+// taken here: roundToIntegralGeneral takes them.
 func roundToIntegralDirect(x d128, rounding round, ctxnull *context, suppressInexact bool) (d128, bool) {
 	if !d128_isFinite(x) {
 		return x, false
@@ -163,7 +190,7 @@ func roundToIntegralDirect(x d128, rounding round, ctxnull *context, suppressIne
 	above, half := false, false // the remainder against half of 10^k
 	nz := (c0 | c1) != 0        // the remainder is nonzero
 	if c1 == 0 && k <= 19 {
-		d := uint64(pow10_128_dw0(k))
+		d := p10lo(k)
 		hi, _ := bits.Mul64(c0>>(uint(k)&63), recip5_64_m(k))
 		q0 = hi >> recip5_64_s(k)
 		r := c0 - q0*d
@@ -227,37 +254,8 @@ func roundToIntegralDirect(x d128, rounding round, ctxnull *context, suppressIne
 	return d128Pack(sign, 0, int64(q0), int64(q1)), true
 }
 
-// Round `x` to an integral value in the given direction.
-//
-// - Parameters:
-//   - x: The operand. May be any `D128` (finite, zero, infinity, NaN).
-//   - rounding: The rounding direction to apply.
-//   - ctx: If non-nil, flags are signaled into `ctx.flags`.
-//     If nil, no flags are signaled (Quiet).
-//   - suppressInexact: If `true`, the `inexact` flag is not raised even
-//     when rounding discards non-zero fractional digits. Matches the
-//     IEEE 754-2019 Section 5.3.1 distinction between `roundToIntegral{Rule}`
-//     (no inexact signal) and the `Exact` variants (signals inexact).
-//
-// - Returns: The rounded integral value, preserving the sign of `x`.
-//
-// NaN propagation honors signaling NaNs: when `ctx` is provided, an sNaN
-// operand raises `invalidOperation` and the quieted NaN is returned;
-// under Quiet, the same quieting happens but no flag is set.
-//
-// Non-finite inputs and inputs that are already integral (`qExp >= 0`)
-// are returned unchanged.
-//
-// Every form enters here: the direct path, then the general body.
-func roundToIntegral128_ctxnull(x d128, rounding round, ctxnull *context, suppressInexact bool) d128 {
-	if z, ok := roundToIntegralDirect(x, rounding, ctxnull, suppressInexact); ok {
-		return z
-	}
-	return roundToIntegralGeneral(x, rounding, ctxnull, suppressInexact)
-}
-
-// roundToIntegralGeneral takes Round05Up and the specials: a digit count, a division
-// with residue and finalize.
+// The rest: Round05Up and the specials (the direct path takes every finite x in the
+// other directions).
 func roundToIntegralGeneral(x d128, rounding round, ctxnull *context, suppressInexact bool) d128 {
 	if rounding == const_ROUND_05_UP {
 		// Cold route: toward zero, then fix the last digit (round05_up.go). The
