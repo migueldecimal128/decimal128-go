@@ -93,9 +93,9 @@ func base2FloatMul(bn int, a, b base2Float) base2Float {
 	return base2FloatNorm(bn, p[:2*bn], a.e+b.e, a.neg != b.neg)
 }
 
-// base2FloatSquare (C's sqr) returns a^2, the same as base2FloatMul(bn, a, a): the exact square,
+// base2FloatSqr (C's sqr) returns a^2, the same as base2FloatMul(bn, a, a): the exact square,
 // normalized.
-func base2FloatSquare(bn int, a base2Float) base2Float {
+func base2FloatSqr(bn int, a base2Float) base2Float {
 	var p [24]uint64
 	sqr_u64Array(p[:2*bn], a.w[:bn])
 	return base2FloatNorm(bn, p[:2*bn], 2*a.e, false)
@@ -247,7 +247,7 @@ func base2FloatPow10(bn int, a base2Float, j int) base2Float {
 		if (n & 1) != 0 {
 			r = base2FloatMul(bn, r, p)
 		}
-		p = base2FloatSquare(bn, p)
+		p = base2FloatSqr(bn, p)
 	}
 	if j < 0 {
 		return base2FloatDiv(bn, a, r)
@@ -264,7 +264,7 @@ func base2FloatSqrt(bn int, a base2Float) base2Float {
 	a.e &= 1
 	r := base2FloatOfDouble(bn, 1/math.Sqrt(base2FloatToDouble(bn, a)))
 	for b := 50; b < 64*bn; b *= 2 {
-		t := base2FloatSub(bn, base2FloatOf(bn, 1), base2FloatMul(bn, a, base2FloatSquare(bn, r)))
+		t := base2FloatSub(bn, base2FloatOf(bn, 1), base2FloatMul(bn, a, base2FloatSqr(bn, r)))
 		r = base2FloatAdd(bn, r, base2FloatScale(base2FloatMul(bn, r, t), -1))
 	}
 	return base2FloatScale(base2FloatMul(bn, a, r), half)

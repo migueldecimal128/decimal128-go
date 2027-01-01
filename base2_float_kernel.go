@@ -82,7 +82,7 @@ const const_BASE2_FLOAT_INV_PI_WORDS = 338
 
 // const_BASE2_FLOAT_INV_PI is 1/pi, 338 words (21,632 fraction bits), for the reduction of sin,
 // cos and tan of any decimal128: the multiply keeps the window of it that matters
-// (base2FloatTurns), and the fixed-point path the top 8 words.
+// (turnsBase2Float), and the fixed-point path the top 8 words.
 var const_BASE2_FLOAT_INV_PI = [const_BASE2_FLOAT_INV_PI_WORDS]uint64{
 	0xb8f15baad4c53e00, 0xaa99f8531eda1ccc, 0xc93a49a71c05497b, 0x3c71553b2867f0aa,
 	0x7e4fd2fb951c4e34, 0x1361183878020a09, 0x42cb4bb595648fc5, 0x8f0de886da69c34f,
@@ -174,8 +174,8 @@ var const_BASE2_FLOAT_INV_PI = [const_BASE2_FLOAT_INV_PI_WORDS]uint64{
 // base2FloatSafeBitCount (C's BASE2_FLOAT_SAFE_BIT_COUNT).
 func base2FloatSafeBitCount(bn int) int { return 64*bn - 80 }
 
-// base2FloatExp (C's exp) returns e^a, for |a| below 2^20.
-func base2FloatExp(bn int, a base2Float) base2Float {
+// expBase2Float (C's exp) returns e^a, for |a| below 2^20.
+func expBase2Float(bn int, a base2Float) base2Float {
 	if base2FloatIsZero(bn, &a) || a.e < -64*bn {
 		return base2FloatAdd(bn, base2FloatOf(bn, 1), a)
 	}
@@ -198,13 +198,13 @@ func base2FloatExp(bn int, a base2Float) base2Float {
 		s = base2FloatAdd(bn, base2FloatOf(bn, 1), base2FloatDivw(bn, base2FloatMul(bn, s, r), uint64(n)))
 	}
 	for i := 0; i < 12; i++ {
-		s = base2FloatSquare(bn, s)
+		s = base2FloatSqr(bn, s)
 	}
 	return base2FloatScale(s, k)
 }
 
-// base2FloatLn (C's ln) returns ln a, for a > 0.
-func base2FloatLn(bn int, a base2Float) base2Float {
+// lnBase2Float (C's ln) returns ln a, for a > 0.
+func lnBase2Float(bn int, a base2Float) base2Float {
 	k := a.e
 	a.e = 0
 	if base2FloatToDouble(bn, a) < 0.7 {
@@ -212,7 +212,7 @@ func base2FloatLn(bn int, a base2Float) base2Float {
 		k--
 	}
 	y := base2FloatOfDouble(bn, math.Log(base2FloatToDouble(bn, a)))
-	t, s := base2FloatSub(bn, base2FloatMul(bn, a, base2FloatExp(bn, base2FloatNegate(y))), base2FloatOf(bn, 1)), base2FloatOf(bn, 0)
+	t, s := base2FloatSub(bn, base2FloatMul(bn, a, expBase2Float(bn, base2FloatNegate(y))), base2FloatOf(bn, 1)), base2FloatOf(bn, 0)
 	if !base2FloatIsZero(bn, &t) {
 		for n := 64*bn/-t.e + 2; n >= 1; n-- {
 			s = base2FloatSub(bn, base2FloatDivw(bn, base2FloatOf(bn, 1), uint64(n)), base2FloatMul(bn, t, s))
@@ -229,9 +229,9 @@ func base2FloatLn(bn int, a base2Float) base2Float {
 	return base2FloatAdd(bn, l, base2FloatAdd(bn, y, s))
 }
 
-// base2FloatRound (C's round) rounds v, whose error is below 2^(v.e - safe). ok is false when
+// roundBase2Float (C's round) rounds v, whose error is below 2^(v.e - safe). ok is false when
 // it is undecided; 12 words take the result as it is.
-func base2FloatRound(bn int, v base2Float, safe int, rounding round, ctxnull *context) (d128, bool) {
+func roundBase2Float(bn int, v base2Float, safe int, rounding round, ctxnull *context) (d128, bool) {
 	if base2FloatIsZero(bn, &v) || (safe < 130 && bn != 12) {
 		return d128{}, false
 	}
@@ -287,14 +287,14 @@ func base2FloatRound(bn int, v base2Float, safe int, rounding round, ctxnull *co
 	return d128{}, false
 }
 
-// base2FloatHyperbolicAt (C's hyperbolic_wBN) returns fn of |x| = c 10^q, below 10^5 for sinh
+// hyperbolicBase2Float (C's hyperbolic_wBN) returns fn of |x| = c 10^q, below 10^5 for sinh
 // and cosh, in bn words.
-func base2FloatHyperbolicAt(bn int, fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding round, ctxnull *context) (d128, bool) {
+func hyperbolicBase2Float(bn int, fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding round, ctxnull *context) (d128, bool) {
 	x, one := base2FloatPow10(bn, base2FloatOf128(bn, c), q), base2FloatOf(bn, 1)
 	var v base2Float
 	safe := base2FloatSafeBitCount(bn)
 	if fn == const_HYPERBOLIC_FUNCTION_SINH || fn == const_HYPERBOLIC_FUNCTION_COSH || fn == const_HYPERBOLIC_FUNCTION_TANH {
-		e := base2FloatExp(bn, x)
+		e := expBase2Float(bn, x)
 		i := base2FloatInv(bn, e)
 		sum, diff := base2FloatAdd(bn, e, i), base2FloatSub(bn, e, i)
 		if fn != const_HYPERBOLIC_FUNCTION_COSH {
@@ -325,55 +325,55 @@ func base2FloatHyperbolicAt(bn int, fn hyperbolicFunction, neg bool, c unsignedI
 		}
 		less.neg = false
 		if fn == const_HYPERBOLIC_FUNCTION_ATANH {
-			v = base2FloatScale(base2FloatLn(bn, base2FloatDiv(bn, base2FloatAdd(bn, one, x), less)), -1)
+			v = base2FloatScale(lnBase2Float(bn, base2FloatDiv(bn, base2FloatAdd(bn, one, x), less)), -1)
 		} else {
 			var sq base2Float
 			if fn == const_HYPERBOLIC_FUNCTION_ACOSH {
 				sq = base2FloatMul(bn, less, base2FloatAdd(bn, x, one))
 			} else {
-				sq = base2FloatAdd(bn, base2FloatSquare(bn, x), one)
+				sq = base2FloatAdd(bn, base2FloatSqr(bn, x), one)
 			}
-			v = base2FloatLn(bn, base2FloatAdd(bn, x, base2FloatSqrt(bn, sq)))
+			v = lnBase2Float(bn, base2FloatAdd(bn, x, base2FloatSqrt(bn, sq)))
 		}
 		if v.e < 0 {
 			safe += v.e - 1 // the logarithm of a value near 1
 		}
 	}
 	v.neg = neg
-	return base2FloatRound(bn, v, safe, rounding, ctxnull)
+	return roundBase2Float(bn, v, safe, rounding, ctxnull)
 }
 
 // base2FloatHyperbolic (C's base2FloatHyperbolic) returns fn of x = (-1)^neg c
 // 10^q, correctly rounded, with every flag. |x| is below 10^5 for sinh and cosh; not 0,
 // and inside the domain (acosh: x > 1; atanh: |x| < 1); not an exact result.
 func base2FloatHyperbolic(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
-	if r, ok := base2FloatHyperbolicAt(6, fn, neg, c, q, rounding, ctxnull); ok {
+	if r, ok := hyperbolicBase2Float(6, fn, neg, c, q, rounding, ctxnull); ok {
 		return r
 	}
-	if r, ok := base2FloatHyperbolicAt(12, fn, neg, c, q, rounding, ctxnull); ok {
+	if r, ok := hyperbolicBase2Float(12, fn, neg, c, q, rounding, ctxnull); ok {
 		return r
 	}
 	verify("12 words round every result", func() bool { return false })
 	return const_D128_QNAN0
 }
 
-// base2FloatSin (C's sin) returns sin a, for 0 <= a <= pi/2.
-func base2FloatSin(bn int, a base2Float) base2Float {
-	q, s := base2FloatSquare(bn, a), base2FloatOf(bn, 1)
+// sinBase2Float (C's sin) returns sin a, for 0 <= a <= pi/2.
+func sinBase2Float(bn int, a base2Float) base2Float {
+	q, s := base2FloatSqr(bn, a), base2FloatOf(bn, 1)
 	for n := 12*bn + 12; n >= 1; n-- {
 		s = base2FloatSub(bn, base2FloatOf(bn, 1), base2FloatDivw(bn, base2FloatMul(bn, q, s), uint64(2*n*(2*n+1))))
 	}
 	return base2FloatMul(bn, a, s)
 }
 
-// base2FloatTrigPiAt (C's trigPi_wBN) returns fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin
+// trigPiBase2Float (C's trigPi_wBN) returns fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin
 // pi g, and cos pi g as sin pi (1/2 - g).
-func base2FloatTrigPiAt(bn int, fn trigPiFunction, neg bool, n unsignedInt128, k int, a int, rounding round, ctxnull *context) (d128, bool) {
+func trigPiBase2Float(bn int, fn trigPiFunction, neg bool, n unsignedInt128, k int, a int, rounding round, ctxnull *context) (d128, bool) {
 	g, pi := base2FloatScale(base2FloatPow10(bn, base2FloatOf128(bn, n), -k), -a), base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 2)
-	sn := base2FloatSin(bn, base2FloatMul(bn, pi, g))
+	sn := sinBase2Float(bn, base2FloatMul(bn, pi, g))
 	v := sn
 	if fn != const_TRIG_PI_FUNCTION_SIN {
-		cs := base2FloatSin(bn, base2FloatMul(bn, pi, base2FloatSub(bn, base2FloatScale(base2FloatOf(bn, 1), -1), g)))
+		cs := sinBase2Float(bn, base2FloatMul(bn, pi, base2FloatSub(bn, base2FloatScale(base2FloatOf(bn, 1), -1), g)))
 		switch fn {
 		case const_TRIG_PI_FUNCTION_COS:
 			v = cs
@@ -384,14 +384,14 @@ func base2FloatTrigPiAt(bn int, fn trigPiFunction, neg bool, n unsignedInt128, k
 		}
 	}
 	v.neg = neg
-	return base2FloatRound(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
+	return roundBase2Float(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
 }
 
-// base2FloatTurns (C's turns): x / pi, plus 1/2 if asked, is k + f. It returns f's distance to
+// turnsBase2Float (C's turns): x / pi, plus 1/2 if asked, is k + f. It returns f's distance to
 // the nearest integer, whether k is odd, whether f is above 1/2, and 1/2 less that
 // distance. |x| = c 10^q at least 10^-21. The 7 words beyond bn cover 126 bits that a
 // distance can lose, 70 for a small x, and c's 113.
-func base2FloatTurns(bn int, c unsignedInt128, q int, plusHalf bool) (d base2Float, odd, above bool, toHalf base2Float) {
+func turnsBase2Float(bn int, c unsignedInt128, q int, plusHalf bool) (d base2Float, odd, above bool, toHalf base2Float) {
 	var w [const_BASE2_FLOAT_INV_PI_WORDS + 2]uint64
 	cw := [2]uint64{c.lo, c.hi}
 	n := bn + 7
@@ -433,14 +433,14 @@ func base2FloatTurns(bn int, c unsignedInt128, q int, plusHalf bool) (d base2Flo
 	return d, odd, above, toHalf
 }
 
-// base2FloatTrigAt (C's trig_wBN) returns sin, cos or tan of x = (-1)^xneg c 10^q:
+// trigBase2Float (C's trig_wBN) returns sin, cos or tan of x = (-1)^xneg c 10^q:
 // decimal128-c-libbid's trig.
-func base2FloatTrigAt(bn int, fn trigFunction, xneg bool, c unsignedInt128, q int, rounding round, ctxnull *context) (d128, bool) {
+func trigBase2Float(bn int, fn trigFunction, xneg bool, c unsignedInt128, q int, rounding round, ctxnull *context) (d128, bool) {
 	pi := base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 2)
-	t, odd, above, toHalf := base2FloatTurns(bn, c, q, fn == const_TRIG_FUNCTION_COS)
-	v := base2FloatSin(bn, base2FloatMul(bn, pi, t))
+	t, odd, above, toHalf := turnsBase2Float(bn, c, q, fn == const_TRIG_FUNCTION_COS)
+	v := sinBase2Float(bn, base2FloatMul(bn, pi, t))
 	if fn == const_TRIG_FUNCTION_TAN {
-		v = base2FloatDiv(bn, v, base2FloatSin(bn, base2FloatMul(bn, pi, toHalf)))
+		v = base2FloatDiv(bn, v, sinBase2Float(bn, base2FloatMul(bn, pi, toHalf)))
 	}
 	switch fn {
 	case const_TRIG_FUNCTION_SIN:
@@ -450,36 +450,36 @@ func base2FloatTrigAt(bn int, fn trigFunction, xneg bool, c unsignedInt128, q in
 	default:
 		v.neg = xneg != above
 	}
-	return base2FloatRound(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
+	return roundBase2Float(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
 }
 
-// base2FloatAtan (C's atan) returns atan t, for 0 <= t <= 1: y + atan((t cos y - sin y) / (cos
+// atanBase2Float (C's atan) returns atan t, for 0 <= t <= 1: y + atan((t cos y - sin y) / (cos
 // y + t sin y)), y = atan t in double. A t below 2^-64 bn is its own arctangent to more
 // than bn words (atan t = t - t^3/3 + ...).
-func base2FloatAtan(bn int, t base2Float) base2Float {
+func atanBase2Float(bn int, t base2Float) base2Float {
 	if base2FloatIsZero(bn, &t) || t.e < -64*bn {
 		return t
 	}
 	y := base2FloatOfDouble(bn, math.Atan(base2FloatToDouble(bn, t)))
 	if !base2FloatIsZero(bn, &y) {
-		sn, cs := base2FloatSin(bn, y), base2FloatSin(bn, base2FloatSub(bn, base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 1), y))
+		sn, cs := sinBase2Float(bn, y), sinBase2Float(bn, base2FloatSub(bn, base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 1), y))
 		t = base2FloatDiv(bn, base2FloatSub(bn, base2FloatMul(bn, t, cs), sn), base2FloatAdd(bn, cs, base2FloatMul(bn, t, sn)))
 	}
 	if base2FloatIsZero(bn, &t) {
 		return y
 	}
-	q, s := base2FloatSquare(bn, t), base2FloatOf(bn, 0) // t is below 2^-45
+	q, s := base2FloatSqr(bn, t), base2FloatOf(bn, 0) // t is below 2^-45
 	for n := 64*bn/(-2*t.e) + 2; n >= 0; n-- {
 		s = base2FloatSub(bn, base2FloatDivw(bn, base2FloatOf(bn, 1), uint64(2*n+1)), base2FloatMul(bn, q, s))
 	}
 	return base2FloatAdd(bn, y, base2FloatMul(bn, t, s))
 }
 
-// base2FloatAngleAt (C's angle_wBN) returns the angle of the point (xc 10^xq, yc 10^yq), or of
+// angleBase2Float (C's angle_wBN) returns the angle of the point (xc 10^xq, yc 10^yq), or of
 // (-xc 10^xq, yc 10^yq) if left, in radians, or divided by pi if pi. Not both are 0. For
 // asin and acos, where one of them is at most 1 (the other's c and q are not used), the
 // other is the root of 1 less its square, which is exact for an argument near 1.
-func base2FloatAngleAt(bn int, fn arcFunction, pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) (d128, bool) {
+func angleBase2Float(bn int, fn arcFunction, pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) (d128, bool) {
 	y, x, one := base2FloatPow10(bn, base2FloatOf128(bn, yc), yq), base2FloatPow10(bn, base2FloatOf128(bn, xc), xq), base2FloatOf(bn, 1)
 	if fn != const_ARC_FUNCTION_ATAN2 {
 		a, c, q := x, xc, xq
@@ -500,9 +500,9 @@ func base2FloatAngleAt(bn int, fn arcFunction, pi, neg, left bool, yc unsignedIn
 	d, half := base2FloatSub(bn, x, y), base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 1)
 	var v base2Float
 	if d.neg {
-		v = base2FloatSub(bn, half, base2FloatAtan(bn, base2FloatDiv(bn, x, y)))
+		v = base2FloatSub(bn, half, atanBase2Float(bn, base2FloatDiv(bn, x, y)))
 	} else {
-		v = base2FloatAtan(bn, base2FloatDiv(bn, y, x))
+		v = atanBase2Float(bn, base2FloatDiv(bn, y, x))
 	}
 	if left {
 		v = base2FloatSub(bn, base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 2), v)
@@ -511,7 +511,7 @@ func base2FloatAngleAt(bn int, fn arcFunction, pi, neg, left bool, yc unsignedIn
 		v = base2FloatDiv(bn, v, base2FloatLoad(bn, &const_BASE2_FLOAT_PI, 2))
 	}
 	v.neg = neg
-	return base2FloatRound(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
+	return roundBase2Float(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
 }
 
 // base2FloatTrigPi (C's base2FloatTrigPi) returns fn of pi g, g = n 10^-k / 2^a (n
@@ -519,10 +519,10 @@ func base2FloatAngleAt(bn int, fn arcFunction, pi, neg, left bool, yc unsignedIn
 // with every flag. Never an exact result (d128_trig_pi.go takes those), and for cos, g
 // at least 10^-18 (d128_trig_pi.go nudges 1 below that).
 func base2FloatTrigPi(fn trigPiFunction, neg bool, n unsignedInt128, k int, a int, rounding round, ctxnull *context) d128 {
-	if r, ok := base2FloatTrigPiAt(6, fn, neg, n, k, a, rounding, ctxnull); ok {
+	if r, ok := trigPiBase2Float(6, fn, neg, n, k, a, rounding, ctxnull); ok {
 		return r
 	}
-	if r, ok := base2FloatTrigPiAt(12, fn, neg, n, k, a, rounding, ctxnull); ok {
+	if r, ok := trigPiBase2Float(12, fn, neg, n, k, a, rounding, ctxnull); ok {
 		return r
 	}
 	verify("12 words round every result", func() bool { return false })
@@ -532,10 +532,10 @@ func base2FloatTrigPi(fn trigPiFunction, neg bool, n unsignedInt128, k int, a in
 // base2FloatTrig (C's base2FloatTrig) returns sin, cos or tan of x = (-1)^xneg c
 // 10^q, c nonzero and |x| at least 10^-21, correctly rounded, with every flag.
 func base2FloatTrig(fn trigFunction, xneg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
-	if r, ok := base2FloatTrigAt(6, fn, xneg, c, q, rounding, ctxnull); ok {
+	if r, ok := trigBase2Float(6, fn, xneg, c, q, rounding, ctxnull); ok {
 		return r
 	}
-	if r, ok := base2FloatTrigAt(12, fn, xneg, c, q, rounding, ctxnull); ok {
+	if r, ok := trigBase2Float(12, fn, xneg, c, q, rounding, ctxnull); ok {
 		return r
 	}
 	verify("12 words round every result", func() bool { return false })
@@ -549,10 +549,10 @@ func base2FloatTrig(fn trigFunction, xneg bool, c unsignedInt128, q int, roundin
 // the root of 1 - x^2. Not both of x and y are 0; asin and acos of an argument below 1
 // in magnitude; never an exact result.
 func base2FloatAngle(fn arcFunction, pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) d128 {
-	if r, ok := base2FloatAngleAt(6, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
+	if r, ok := angleBase2Float(6, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
 		return r
 	}
-	if r, ok := base2FloatAngleAt(12, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
+	if r, ok := angleBase2Float(12, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
 		return r
 	}
 	verify("12 words round every result", func() bool { return false })
