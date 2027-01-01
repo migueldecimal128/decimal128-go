@@ -171,7 +171,67 @@ var const_BASE2_FLOAT_INV_PI = [const_BASE2_FLOAT_INV_PI_WORDS]uint64{
 	0xfe13abe8fa9a6ee0, 0x517cc1b727220a94,
 }
 
-// base2FloatSafeBitCount (C's BASE2_FLOAT_SAFE_BIT_COUNT).
+// base2FloatHyperbolic (C's base2FloatHyperbolic) returns fn of x = (-1)^neg c
+// 10^q, correctly rounded, with every flag. |x| is below 10^5 for sinh and cosh; not 0,
+// and inside the domain (acosh: x > 1; atanh: |x| < 1); not an exact result.
+func base2FloatHyperbolic(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
+	if r, ok := hyperbolicBase2Float(6, fn, neg, c, q, rounding, ctxnull); ok {
+		return r
+	}
+	if r, ok := hyperbolicBase2Float(12, fn, neg, c, q, rounding, ctxnull); ok {
+		return r
+	}
+	verify("12 words round every result", func() bool { return false })
+	return const_D128_QNAN0
+}
+
+// base2FloatTrigPi (C's base2FloatTrigPi) returns fn of pi g, g = n 10^-k / 2^a (n
+// nonzero, k at least 1, a 0 or 1) in (0, 1/4], with the sign neg, correctly rounded,
+// with every flag. Never an exact result (d128_trig_pi.go takes those), and for cos, g
+// at least 10^-18 (d128_trig_pi.go nudges 1 below that).
+func base2FloatTrigPi(fn trigPiFunction, neg bool, n unsignedInt128, k int, a int, rounding round, ctxnull *context) d128 {
+	if r, ok := trigPiBase2Float(6, fn, neg, n, k, a, rounding, ctxnull); ok {
+		return r
+	}
+	if r, ok := trigPiBase2Float(12, fn, neg, n, k, a, rounding, ctxnull); ok {
+		return r
+	}
+	verify("12 words round every result", func() bool { return false })
+	return const_D128_QNAN0
+}
+
+// base2FloatTrig (C's base2FloatTrig) returns sin, cos or tan of x = (-1)^xneg c
+// 10^q, c nonzero and |x| at least 10^-21, correctly rounded, with every flag.
+func base2FloatTrig(fn trigFunction, xneg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
+	if r, ok := trigBase2Float(6, fn, xneg, c, q, rounding, ctxnull); ok {
+		return r
+	}
+	if r, ok := trigBase2Float(12, fn, xneg, c, q, rounding, ctxnull); ok {
+		return r
+	}
+	verify("12 words round every result", func() bool { return false })
+	return const_D128_QNAN0
+}
+
+// base2FloatAngle (C's base2FloatAngle) returns the angle of the point (x, y), x =
+// (-1)^left xc 10^xq and y = yc 10^yq, in radians, or in half-revolutions if pi, with the
+// sign neg, correctly rounded, with every flag: atan2 (atan is atan2(y, 1)); for asin, y
+// = c 10^q is the argument and x the root of 1 - y^2; for acos, x is |argument| and y
+// the root of 1 - x^2. Not both of x and y are 0; asin and acos of an argument below 1
+// in magnitude; never an exact result.
+func base2FloatAngle(fn arcFunction, pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) d128 {
+	if r, ok := angleBase2Float(6, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
+		return r
+	}
+	if r, ok := angleBase2Float(12, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
+		return r
+	}
+	verify("12 words round every result", func() bool { return false })
+	return const_D128_QNAN0
+}
+
+// base2FloatSafeBitCount returns the bits of a bn-word result that are right: 80 are
+// left for the error of the operations.
 func base2FloatSafeBitCount(bn int) int { return 64*bn - 80 }
 
 // expBase2Float (C's exp) returns e^a, for |a| below 2^20.
@@ -343,20 +403,6 @@ func hyperbolicBase2Float(bn int, fn hyperbolicFunction, neg bool, c unsignedInt
 	return roundBase2Float(bn, v, safe, rounding, ctxnull)
 }
 
-// base2FloatHyperbolic (C's base2FloatHyperbolic) returns fn of x = (-1)^neg c
-// 10^q, correctly rounded, with every flag. |x| is below 10^5 for sinh and cosh; not 0,
-// and inside the domain (acosh: x > 1; atanh: |x| < 1); not an exact result.
-func base2FloatHyperbolic(fn hyperbolicFunction, neg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
-	if r, ok := hyperbolicBase2Float(6, fn, neg, c, q, rounding, ctxnull); ok {
-		return r
-	}
-	if r, ok := hyperbolicBase2Float(12, fn, neg, c, q, rounding, ctxnull); ok {
-		return r
-	}
-	verify("12 words round every result", func() bool { return false })
-	return const_D128_QNAN0
-}
-
 // sinBase2Float (C's sin) returns sin a, for 0 <= a <= pi/2.
 func sinBase2Float(bn int, a base2Float) base2Float {
 	q, s := base2FloatSqr(bn, a), base2FloatOf(bn, 1)
@@ -512,49 +558,4 @@ func angleBase2Float(bn int, fn arcFunction, pi, neg, left bool, yc unsignedInt1
 	}
 	v.neg = neg
 	return roundBase2Float(bn, v, base2FloatSafeBitCount(bn), rounding, ctxnull)
-}
-
-// base2FloatTrigPi (C's base2FloatTrigPi) returns fn of pi g, g = n 10^-k / 2^a (n
-// nonzero, k at least 1, a 0 or 1) in (0, 1/4], with the sign neg, correctly rounded,
-// with every flag. Never an exact result (d128_trig_pi.go takes those), and for cos, g
-// at least 10^-18 (d128_trig_pi.go nudges 1 below that).
-func base2FloatTrigPi(fn trigPiFunction, neg bool, n unsignedInt128, k int, a int, rounding round, ctxnull *context) d128 {
-	if r, ok := trigPiBase2Float(6, fn, neg, n, k, a, rounding, ctxnull); ok {
-		return r
-	}
-	if r, ok := trigPiBase2Float(12, fn, neg, n, k, a, rounding, ctxnull); ok {
-		return r
-	}
-	verify("12 words round every result", func() bool { return false })
-	return const_D128_QNAN0
-}
-
-// base2FloatTrig (C's base2FloatTrig) returns sin, cos or tan of x = (-1)^xneg c
-// 10^q, c nonzero and |x| at least 10^-21, correctly rounded, with every flag.
-func base2FloatTrig(fn trigFunction, xneg bool, c unsignedInt128, q int, rounding round, ctxnull *context) d128 {
-	if r, ok := trigBase2Float(6, fn, xneg, c, q, rounding, ctxnull); ok {
-		return r
-	}
-	if r, ok := trigBase2Float(12, fn, xneg, c, q, rounding, ctxnull); ok {
-		return r
-	}
-	verify("12 words round every result", func() bool { return false })
-	return const_D128_QNAN0
-}
-
-// base2FloatAngle (C's base2FloatAngle) returns the angle of the point (x, y), x =
-// (-1)^left xc 10^xq and y = yc 10^yq, in radians, or in half-revolutions if pi, with the
-// sign neg, correctly rounded, with every flag: atan2 (atan is atan2(y, 1)); for asin, y
-// = c 10^q is the argument and x the root of 1 - y^2; for acos, x is |argument| and y
-// the root of 1 - x^2. Not both of x and y are 0; asin and acos of an argument below 1
-// in magnitude; never an exact result.
-func base2FloatAngle(fn arcFunction, pi, neg, left bool, yc unsignedInt128, yq int, xc unsignedInt128, xq int, rounding round, ctxnull *context) d128 {
-	if r, ok := angleBase2Float(6, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
-		return r
-	}
-	if r, ok := angleBase2Float(12, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull); ok {
-		return r
-	}
-	verify("12 words round every result", func() bool { return false })
-	return const_D128_QNAN0
 }
